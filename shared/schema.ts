@@ -1,18 +1,51 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
+// Core tables for the grade calculator
+
+export const courses = pgTable("courses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  name: text("name").notNull(),
+  gradeScale: jsonb("grade_scale").notNull().$type<Array<{ grade: string; min: number }>>(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const categories = pgTable("categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  courseId: varchar("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  weight: integer("weight").notNull(),
+  dropCount: integer("drop_count").default(0),
+  orderIndex: integer("order_index").notNull(), // For maintaining category order
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const grades = pgTable("grades", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  categoryId: varchar("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+  value: integer("value").notNull(),
+  max: integer("max").notNull(),
+  orderIndex: integer("order_index").notNull(), // For maintaining grade order
+});
+
+// Insert schemas (for validation)
+export const insertCourseSchema = createInsertSchema(courses).omit({ id: true });
+export const insertCategorySchema = createInsertSchema(categories).omit({ id: true });
+export const insertGradeSchema = createInsertSchema(grades).omit({ id: true });
+
+// Types
+export type Course = typeof courses.$inferSelect;
+export type InsertCourse = z.infer<typeof insertCourseSchema>;
+
+export type Category = typeof categories.$inferSelect;
+export type InsertCategory = z.infer<typeof insertCategorySchema>;
+
+export type Grade = typeof grades.$inferSelect;
+export type InsertGrade = z.infer<typeof insertGradeSchema>;
+
+// Full course data type (with nested categories and grades)
+export type FullCourseData = Course & {
+  categories: Array<Category & {
+    grades: Grade[];
+  }>;
+};
