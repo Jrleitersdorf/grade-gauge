@@ -45,24 +45,24 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
-      className="group relative bg-muted/30 rounded-lg p-4 border border-transparent hover:border-border/50 transition-all"
+      className="group relative bg-muted/30 rounded-lg p-3 md:p-4 border border-transparent hover:border-border/50 transition-all"
     >
       {/* Header Row: Name & Weight */}
-      <div className="flex items-center gap-4 mb-3">
-        <div className="cursor-grab text-muted-foreground/50 hover:text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 md:gap-4 mb-3">
+        <div className="cursor-grab text-muted-foreground/50 hover:text-muted-foreground hidden md:block">
           <GripVertical size={16} />
         </div>
         
-        <div className="flex-1 min-w-[120px]">
+        <div className="flex-1 w-full md:w-auto min-w-[120px] order-1 md:order-none">
           <Input
             value={category.name}
             onChange={(e) => onUpdate({ ...category, name: e.target.value })}
-            className="h-8 font-serif font-medium bg-transparent border-transparent hover:border-border focus:border-input px-2 -ml-2 text-lg"
-            placeholder="Category Name (e.g. Midterm)"
+            className="h-8 font-serif font-medium bg-transparent border-transparent hover:border-border focus:border-input px-2 -ml-2 text-lg w-full"
+            placeholder="Category Name"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-32">
+        <div className="flex items-center gap-2 w-auto order-2 md:order-none ml-auto md:ml-0">
           <Input
             type="number"
             value={category.weight}
@@ -72,12 +72,12 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
           <span className="text-muted-foreground text-sm">%</span>
         </div>
 
-        <div className="w-px h-6 bg-border mx-2" />
+        <div className="hidden md:block w-px h-6 bg-border mx-2" />
 
-        <div className="w-24 text-right">
-          <div className="text-xs text-muted-foreground uppercase tracking-wider">Avg</div>
+        <div className="w-auto md:w-24 text-right order-3 md:order-none">
+          <div className="hidden md:block text-xs text-muted-foreground uppercase tracking-wider">Avg</div>
           <div className={cn(
-            "font-mono font-medium",
+            "font-mono font-medium text-sm md:text-base",
             average >= 90 ? "text-green-600" : 
             average >= 80 ? "text-primary" : 
             average >= 70 ? "text-yellow-600" : "text-destructive"
@@ -90,14 +90,14 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
           variant="ghost"
           size="icon"
           onClick={onDelete}
-          className="h-8 w-8 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+          className="h-8 w-8 text-muted-foreground hover:text-destructive opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity order-4 md:order-none"
         >
           <Trash2 size={14} />
         </Button>
       </div>
 
       {/* Grades Area */}
-      <div className="pl-8">
+      <div className="pl-0 md:pl-8">
         <div className="flex flex-wrap gap-2 items-center">
           <AnimatePresence>
             {category.grades.map((grade) => (

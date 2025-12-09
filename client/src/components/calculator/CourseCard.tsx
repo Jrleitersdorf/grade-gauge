@@ -83,32 +83,49 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
       className="bg-card rounded-xl shadow-sm border border-border overflow-visible"
     >
       {/* Course Header */}
-      <div className="p-6 flex items-start gap-4">
-        <div className="pt-1">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-            <GraduationCap size={20} />
+      <div className="p-4 md:p-6 flex flex-col md:flex-row md:items-start gap-4">
+        <div className="flex items-start justify-between w-full md:w-auto">
+          <div className="pt-1 flex items-center gap-3 md:block">
+            <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <GraduationCap size={20} />
+            </div>
+            {/* Mobile Title (visible only on small screens if we want strict separation, but let's just flow it) */}
           </div>
+          
+          {/* Mobile Toggle Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="md:hidden -mr-2"
+          >
+            {isExpanded ? <ChevronUp /> : <ChevronDown />}
+          </Button>
         </div>
 
-        <div className="flex-1">
-          <div className="flex items-center justify-between mb-2">
+        <div className="flex-1 w-full">
+          <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 md:mb-2 gap-2">
             <Input
               value={course.name}
               onChange={(e) => onUpdate({ ...course, name: e.target.value })}
-              className="text-2xl font-serif font-bold bg-transparent border-transparent hover:border-border focus:border-input px-2 -ml-2 w-full max-w-md h-auto py-1"
+              className="text-xl md:text-2xl font-serif font-bold bg-transparent border-transparent hover:border-border focus:border-input px-2 -ml-2 w-full max-w-md h-auto py-1"
               placeholder="Course Name"
             />
-            <div className="text-right">
-               <div className={cn("text-4xl font-mono font-bold tracking-tight", getGradeColor(currentLetter))}>
-                {normalizedGrade.toFixed(1)}%
-               </div>
-               <div className="text-sm font-medium text-muted-foreground flex items-center justify-end gap-1">
-                  Grade: {currentLetter}
+            
+            <div className="flex items-center justify-between md:justify-end gap-4 md:text-right border-t md:border-t-0 border-border/50 pt-2 md:pt-0">
+               <div className="md:hidden text-sm font-medium text-muted-foreground">Current Grade</div>
+               <div className="text-right">
+                 <div className={cn("text-3xl md:text-4xl font-mono font-bold tracking-tight", getGradeColor(currentLetter))}>
+                  {normalizedGrade.toFixed(1)}%
+                 </div>
+                 <div className="text-sm font-medium text-muted-foreground flex items-center justify-end gap-1">
+                    Grade: {currentLetter}
+                 </div>
                </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground mb-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 text-sm text-muted-foreground mb-4">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                  <Calculator size={14} />
@@ -119,15 +136,17 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
               </div>
             </div>
             
-            <div className="flex items-center gap-2">
-               <TargetGradeCalculator 
-                 categories={course.categories} 
-                 gradeScale={gradeScale} 
-               />
+            <div className="flex items-center gap-2 w-full md:w-auto">
+               <div className="flex-1 md:flex-none">
+                 <TargetGradeCalculator 
+                   categories={course.categories} 
+                   gradeScale={gradeScale} 
+                 />
+               </div>
                <Button 
                  variant="ghost" 
                  size="icon" 
-                 className="h-8 w-8" 
+                 className="h-8 w-8 shrink-0" 
                  onClick={() => setShowSettings(true)}
                >
                  <Settings2 size={16} />
@@ -142,11 +161,12 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
           />
         </div>
 
+        {/* Desktop Toggle Button */}
         <Button
           variant="ghost"
           size="icon"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="mt-1"
+          className="mt-1 hidden md:flex"
         >
           {isExpanded ? <ChevronUp /> : <ChevronDown />}
         </Button>
@@ -161,7 +181,7 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
             exit={{ height: 0, opacity: 0 }}
             className="border-t border-border bg-muted/10"
           >
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4">
               {course.categories.map((cat, index) => (
                 <CategoryRow
                   key={cat.id}
@@ -171,14 +191,14 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
                 />
               ))}
 
-              <div className="pt-4 flex justify-between items-center">
-                 <Button onClick={addCategory} variant="outline" className="gap-2 border-dashed">
+              <div className="pt-4 flex flex-col-reverse md:flex-row justify-between items-center gap-4">
+                 <Button onClick={onDelete} variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10 w-full md:w-auto">
+                    Delete Course
+                 </Button>
+
+                 <Button onClick={addCategory} variant="outline" className="gap-2 border-dashed w-full md:w-auto">
                     <Plus size={16} />
                     Add Grading Category
-                 </Button>
-                 
-                 <Button onClick={onDelete} variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                    Delete Course
                  </Button>
               </div>
             </div>
