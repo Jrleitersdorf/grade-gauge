@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, Trash2, GripVertical } from "lucide-react";
+import { Plus, Trash2, GripVertical, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GradeInput } from "./GradeInput";
@@ -7,6 +7,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { GradeCategoryData, GradeItem } from "./types";
 import { calculateCategoryAverage } from "@/lib/grade-math";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface CategoryRowProps {
   category: GradeCategoryData;
@@ -16,7 +21,7 @@ interface CategoryRowProps {
 
 export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) {
   // Use shared math logic
-  const average = calculateCategoryAverage(category.grades);
+  const average = calculateCategoryAverage(category.grades, category.dropCount || 0);
   
   const addGrade = () => {
     const newGrade: GradeItem = {
@@ -38,6 +43,8 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
     const newGrades = category.grades.filter(g => g.id !== id);
     onUpdate({ ...category, grades: newGrades });
   };
+
+  const dropCount = category.dropCount || 0;
 
   return (
     <motion.div 
@@ -94,6 +101,34 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
         >
           <Trash2 size={14} />
         </Button>
+      </div>
+      
+      {/* Drops Control */}
+      <div className="flex items-center gap-2 mb-3 pl-0 md:pl-8 text-xs text-muted-foreground">
+        <span>Drop lowest</span>
+        <Input
+          type="number"
+          min={0}
+          max={category.grades.length}
+          value={dropCount === 0 ? "" : dropCount}
+          onChange={(e) => {
+             const val = parseInt(e.target.value) || 0;
+             onUpdate({ ...category, dropCount: val < 0 ? 0 : val });
+          }}
+          className="h-6 w-12 text-center text-xs p-0 px-1"
+          placeholder="0"
+        />
+        <span>grades</span>
+        {dropCount > 0 && (
+          <Tooltip>
+            <TooltipTrigger>
+              <AlertCircle size={12} className="text-primary/70" />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>The {dropCount} lowest grades in this section are excluded from the average.</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
       </div>
 
       {/* Grades Area */}

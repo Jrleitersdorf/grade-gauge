@@ -5,21 +5,43 @@ import { GradeCategoryData, GradeItem, GradeThreshold } from "../components/calc
 /**
  * Calculates the average score for a single category (e.g., "Homework")
  * based on all grades entered in that category.
- * Formula: Sum(value / max) / count * 100 (to get percentage)
- * But wait, previous implementation was: Sum(value / max) / count
- * Let's standardize to returning a percentage (0-100).
+ * Supports dropping the lowest N grades.
  */
-export function calculateCategoryAverage(grades: GradeItem[]): number {
+export function calculateCategoryAverage(grades: GradeItem[], dropCount: number = 0): number {
   if (grades.length === 0) return 0;
   
-  const sum = grades.reduce((acc, grade) => {
-    // Avoid division by zero
-    const max = grade.max === 0 ? 100 : grade.max;
-    return acc + (grade.value / max);
+  // Calculate percentage for each grade to compare them fairly (e.g. 4/5 vs 80/100)
+  const gradesWithPercentage = grades.map(g => {
+    const max = g.max === 0 ? 100 : g.max;
+    return {
+      ...g,
+      percentage: (g.value / max) * 100,
+      actualMax: max
+    };
+  });
+
+  // Sort by percentage ascending (lowest first)
+  gradesWithPercentage.sort((a, b) => a.percentage - b.percentage);
+
+  // Remove the lowest N grades
+  // Ensure we don't drop MORE grades than exist (leave at least 0 if we drop all?)
+  // Usually if drop >= count, average is technically 100% or 0%? 
+  // Let's assume if you drop everything, you have no score yet (0%).
+  const validGrades = gradesWithPercentage.slice(dropCount);
+
+  if (validGrades.length === 0) {
+    // If all grades are dropped, or no grades exist
+    // If there were grades but they all got dropped, effective average is usually undefined or treated as 100 temporarily?
+    // But safely return 0.
+    return 0;
+  }
+  
+  const sum = validGrades.reduce((acc, grade) => {
+    return acc + (grade.value / grade.actualMax);
   }, 0);
 
   // Return percentage (0.95 -> 95)
-  return (sum / grades.length) * 100;
+  return (sum / validGrades.length) * 100;
 }
 
 /**
@@ -32,7 +54,7 @@ export function calculateCourseCurrentGrade(categories: GradeCategoryData[]) {
 
   for (const cat of categories) {
     if (cat.grades.length > 0) {
-      const catAvg = calculateCategoryAverage(cat.grades); // Returns 0-100
+      const catAvg = calculateCategoryAverage(cat.grades, cat.dropCount || 0); // Returns 0-100
       weightedSum += (catAvg / 100) * cat.weight; // (0.95 * 20) = 19 points
       gradedWeight += cat.weight;
     }

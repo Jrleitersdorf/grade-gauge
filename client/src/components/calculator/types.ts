@@ -8,6 +8,7 @@ export type GradeCategoryData = {
   id: string;
   name: string;
   weight: number;
+  dropCount?: number; // Optional number of lowest grades to drop
   grades: GradeItem[];
 };
 

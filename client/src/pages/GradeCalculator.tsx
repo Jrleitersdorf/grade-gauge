@@ -16,9 +16,11 @@ export default function GradeCalculator() {
           id: "c1",
           name: "Homework",
           weight: 20,
+          dropCount: 1, // Example drop
           grades: [
             { id: "g1", value: 95, max: 100 },
             { id: "g2", value: 88, max: 100 },
+            { id: "g3", value: 45, max: 100 }, // This should be dropped
           ],
         },
         {
@@ -81,7 +83,7 @@ export default function GradeCalculator() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
             <div className="text-sm font-bold tracking-widest text-primary uppercase mb-1">
-              NYU Academic Tools
+              Academic Tools
             </div>
             <h1 className="text-4xl md:text-5xl font-serif font-bold text-foreground">
               Grade Calculator

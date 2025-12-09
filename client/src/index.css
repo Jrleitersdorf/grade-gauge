@@ -1,72 +1,27 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-
-  --font-sans: 'Space Grotesk', sans-serif;
-  --font-serif: 'Libre Baskerville', serif;
-  
-  --radius: 0.75rem;
-}
-
-/* LIGHT MODE - NYU INSPIRED */
+/* LIGHT MODE */
 :root {
   /* Clean White Background */
-  --background: 280 15% 98%; 
-  --foreground: 270 10% 10%;
+  --background: 240 5% 98%; 
+  --foreground: 240 10% 10%;
 
   /* White Cards with slight elevation */
   --card: 0 0% 100%;
-  --card-foreground: 270 10% 10%;
+  --card-foreground: 240 10% 10%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 270 10% 10%;
+  --popover-foreground: 240 10% 10%;
 
-  /* NYU Violet Primary */
-  --primary: 276 95% 29%;
+  /* Generic Primary - Blue/Indigo */
+  --primary: 226 70% 55%;
   --primary-foreground: 0 0% 100%;
 
-  /* Soft Lavender Secondary */
-  --secondary: 276 30% 92%;
-  --secondary-foreground: 276 95% 29%;
+  /* Soft Secondary */
+  --secondary: 226 20% 96%;
+  --secondary-foreground: 226 70% 55%;
 
   /* Muted Grays */
-  --muted: 270 10% 95%;
-  --muted-foreground: 270 5% 45%;
+  --muted: 240 5% 96%;
+  --muted-foreground: 240 5% 45%;
 
   /* Accent - Maybe a gold/success color for grades */
   --accent: 142 60% 95%;
@@ -75,46 +30,46 @@
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 98%;
 
-  --border: 270 10% 90%;
-  --input: 270 10% 90%;
-  --ring: 276 95% 29%;
+  --border: 240 5% 90%;
+  --input: 240 5% 90%;
+  --ring: 226 70% 55%;
 }
 
 /* DARK MODE - SOPHISTICATED ACADEMIC DARK */
 .dark {
-  /* Deep Violet/Black Background */
-  --background: 260 20% 8%;
-  --foreground: 260 10% 95%;
+  /* Deep Slate/Black Background */
+  --background: 220 20% 10%;
+  --foreground: 220 10% 95%;
 
   /* Slightly lighter cards */
-  --card: 260 15% 12%;
-  --card-foreground: 260 10% 95%;
+  --card: 220 15% 14%;
+  --card-foreground: 220 10% 95%;
 
-  --popover: 260 15% 12%;
-  --popover-foreground: 260 10% 95%;
+  --popover: 220 15% 14%;
+  --popover-foreground: 220 10% 95%;
 
-  /* NYU Violet - Lighter/Brighter for Dark Mode */
-  --primary: 276 80% 65%;
-  --primary-foreground: 260 20% 10%;
+  /* Primary - Lighter Blue/Indigo for Dark Mode */
+  --primary: 226 80% 65%;
+  --primary-foreground: 220 20% 10%;
 
-  /* Deep Violet Secondary */
-  --secondary: 276 30% 18%;
-  --secondary-foreground: 276 80% 65%;
+  /* Deep Secondary */
+  --secondary: 226 30% 20%;
+  --secondary-foreground: 226 80% 65%;
 
   /* Muted Dark Grays */
-  --muted: 260 15% 18%;
-  --muted-foreground: 260 10% 65%;
+  --muted: 220 15% 20%;
+  --muted-foreground: 220 10% 65%;
 
   /* Accents */
-  --accent: 276 30% 18%;
-  --accent-foreground: 276 80% 65%;
+  --accent: 226 30% 20%;
+  --accent-foreground: 226 80% 65%;
 
   --destructive: 0 62% 30%;
   --destructive-foreground: 0 85% 95%;
 
-  --border: 260 15% 20%;
-  --input: 260 15% 20%;
-  --ring: 276 80% 65%;
+  --border: 220 15% 22%;
+  --input: 220 15% 22%;
+  --ring: 226 80% 65%;
 }
 
 @layer base {
