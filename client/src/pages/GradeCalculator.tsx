@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Plus } from "lucide-react";
 import { CourseCard } from "@/components/calculator/CourseCard";
 import { CourseData, DEFAULT_GRADE_SCALE } from "@/components/calculator/types";
+import { calculateNormalizedGrade } from "@/lib/grade-math";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function GradeCalculator() {
@@ -65,22 +66,10 @@ export default function GradeCalculator() {
     setCourses(courses.filter((_, i) => i !== index));
   };
 
-  // Calculate overall GPA (simple average for now, could be weighted by credits later)
-  // Just show raw average across classes for now
+  // Calculate overall GPA using the shared math function
   const overallAverage = courses.length > 0 
     ? courses.reduce((acc, course) => {
-        const courseCurrent = course.categories.reduce((catAcc, cat) => {
-             if (cat.grades.length === 0) return catAcc;
-             const catAvg = cat.grades.reduce((sum, g) => sum + (g.value / g.max), 0) / cat.grades.length;
-             return catAcc + (catAvg * cat.weight);
-        }, 0);
-        
-        const courseCompletedWeight = course.categories.reduce((wAcc, cat) => {
-          return cat.grades.length > 0 ? wAcc + cat.weight : wAcc;
-        }, 0);
-        
-        const courseNorm = courseCompletedWeight > 0 ? (courseCurrent / courseCompletedWeight) * 100 : 0;
-        return acc + courseNorm;
+        return acc + calculateNormalizedGrade(course.categories);
       }, 0) / courses.length
     : 0;
 

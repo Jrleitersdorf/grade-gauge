@@ -7,6 +7,7 @@ import { CategoryRow } from "./CategoryRow";
 import { GradeScaleSettings } from "./GradeScaleSettings";
 import { TargetGradeCalculator } from "./TargetGradeCalculator";
 import { CourseData, GradeCategoryData, DEFAULT_GRADE_SCALE } from "./types";
+import { calculateNormalizedGrade } from "@/lib/grade-math";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -25,18 +26,8 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
 
   const totalWeight = course.categories.reduce((acc, cat) => acc + cat.weight, 0);
   
-  // Calculate current grade based on weights of categories that have grades
-  const currentGrade = course.categories.reduce((acc, cat) => {
-    if (cat.grades.length === 0) return acc;
-    const catAvg = cat.grades.reduce((sum, g) => sum + (g.value / g.max), 0) / cat.grades.length;
-    return acc + (catAvg * cat.weight);
-  }, 0);
-
-  const completedWeight = course.categories.reduce((acc, cat) => {
-    return cat.grades.length > 0 ? acc + cat.weight : acc;
-  }, 0);
-
-  const normalizedGrade = completedWeight > 0 ? (currentGrade / completedWeight) * 100 : 0;
+  // Use shared math logic for consistent calculations
+  const normalizedGrade = calculateNormalizedGrade(course.categories);
   
   const addCategory = () => {
     const newCategory: GradeCategoryData = {

@@ -7,6 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { GradeCategoryData, GradeThreshold } from "./types";
+import { calculateRequiredScore } from "@/lib/grade-math";
 import { cn } from "@/lib/utils";
 
 interface TargetGradeCalculatorProps {
@@ -17,32 +18,14 @@ interface TargetGradeCalculatorProps {
 export function TargetGradeCalculator({ categories, gradeScale }: TargetGradeCalculatorProps) {
   const [targetGrade, setTargetGrade] = useState<string>("A");
   
-  // Calculate current standing
-  const totalWeight = categories.reduce((acc, cat) => acc + cat.weight, 0);
-  
-  // Weights that have been graded
-  const gradedCategories = categories.filter(cat => cat.grades.length > 0);
-  const gradedWeight = gradedCategories.reduce((acc, cat) => acc + cat.weight, 0);
-  
-  // Weights that are NOT graded yet (potential "Final" exams)
-  const remainingWeight = totalWeight - gradedWeight;
-  
-  // Current accumulated points (e.g., 20% weight * 90 score = 18 points)
-  const currentPoints = gradedCategories.reduce((acc, cat) => {
-    const catAvg = cat.grades.reduce((sum, g) => sum + (g.value / g.max), 0) / cat.grades.length;
-    return acc + (catAvg * cat.weight);
-  }, 0);
-
   // Find the min percentage needed for the selected target letter grade
   const targetThreshold = gradeScale.find(t => t.grade === targetGrade)?.min || 93;
 
-  // Formula: (TargetPoints - CurrentPoints) / RemainingWeight
-  const requiredScore = remainingWeight > 0 
-    ? ((targetThreshold - currentPoints) / remainingWeight) * 100 
-    : 0;
-  
-  const isImpossible = requiredScore > 100; // Technically possible with extra credit, but unlikely
-  const isAchieved = requiredScore <= 0; // Already got it!
+  // Use shared math logic
+  const { requiredScore, remainingWeight, isImpossible, isAchieved } = calculateRequiredScore(
+    categories, 
+    targetThreshold
+  );
 
   return (
     <Popover>

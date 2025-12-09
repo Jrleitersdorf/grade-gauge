@@ -6,6 +6,7 @@ import { GradeInput } from "./GradeInput";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { GradeCategoryData, GradeItem } from "./types";
+import { calculateCategoryAverage } from "@/lib/grade-math";
 
 interface CategoryRowProps {
   category: GradeCategoryData;
@@ -14,9 +15,8 @@ interface CategoryRowProps {
 }
 
 export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) {
-  const average = category.grades.length > 0
-    ? category.grades.reduce((acc, g) => acc + (g.value / g.max), 0) / category.grades.length
-    : 0;
+  // Use shared math logic
+  const average = calculateCategoryAverage(category.grades);
   
   const addGrade = () => {
     const newGrade: GradeItem = {
@@ -78,11 +78,11 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
           <div className="text-xs text-muted-foreground uppercase tracking-wider">Avg</div>
           <div className={cn(
             "font-mono font-medium",
-            average >= 0.9 ? "text-green-600" : 
-            average >= 0.8 ? "text-primary" : 
-            average >= 0.7 ? "text-yellow-600" : "text-destructive"
+            average >= 90 ? "text-green-600" : 
+            average >= 80 ? "text-primary" : 
+            average >= 70 ? "text-yellow-600" : "text-destructive"
           )}>
-            {(average * 100).toFixed(1)}%
+            {average.toFixed(1)}%
           </div>
         </div>
         
