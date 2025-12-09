@@ -1,17 +1,14 @@
 import React, { useState } from "react";
-import { Plus, ChevronDown, ChevronUp, GraduationCap, Calculator } from "lucide-react";
+import { Plus, ChevronDown, ChevronUp, GraduationCap, Calculator, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { CategoryRow, GradeCategoryData } from "./CategoryRow";
+import { CategoryRow } from "./CategoryRow";
+import { GradeScaleSettings } from "./GradeScaleSettings";
+import { TargetGradeCalculator } from "./TargetGradeCalculator";
+import { CourseData, GradeCategoryData, DEFAULT_GRADE_SCALE } from "./types";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-
-export type CourseData = {
-  id: string;
-  name: string;
-  categories: GradeCategoryData[];
-};
 
 interface CourseCardProps {
   course: CourseData;
@@ -21,6 +18,10 @@ interface CourseCardProps {
 
 export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Ensure gradeScale exists (for backward compatibility if needed)
+  const gradeScale = course.gradeScale || DEFAULT_GRADE_SCALE;
 
   const totalWeight = course.categories.reduce((acc, cat) => acc + cat.weight, 0);
   
@@ -31,20 +32,12 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
     return acc + (catAvg * cat.weight);
   }, 0);
 
-  // Normalize: If total weight isn't 100, what is the current average based on "completed" weight?
-  // Actually, standard grade calc usually just sums (avg * weight). 
-  // If you've only done 20% of the course and got 100%, your "Current Grade" in the course is 100% (A), not 20% (F).
-  // So we divide by total weight of categories that have grades.
-  
   const completedWeight = course.categories.reduce((acc, cat) => {
     return cat.grades.length > 0 ? acc + cat.weight : acc;
   }, 0);
 
   const normalizedGrade = completedWeight > 0 ? (currentGrade / completedWeight) * 100 : 0;
   
-  // Projected: Assumes 100% on remaining categories? Or just shows current points earned?
-  // Let's stick to "Current Average" which is the most useful.
-
   const addCategory = () => {
     const newCategory: GradeCategoryData = {
       id: Math.random().toString(36).substr(2, 9),
@@ -66,34 +59,37 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
     onUpdate({ ...course, categories: newCategories });
   };
 
-  const getGradeColor = (score: number) => {
-    if (score >= 93) return "text-emerald-600 dark:text-emerald-400";
-    if (score >= 90) return "text-emerald-500 dark:text-emerald-300";
-    if (score >= 87) return "text-blue-600 dark:text-blue-400";
-    if (score >= 83) return "text-blue-500 dark:text-blue-300";
-    if (score >= 80) return "text-blue-400 dark:text-blue-200";
-    if (score >= 70) return "text-yellow-600 dark:text-yellow-400";
+  const getLetterGrade = (score: number) => {
+    // Sort scale descending
+    const sortedScale = [...gradeScale].sort((a, b) => b.min - a.min);
+    const match = sortedScale.find(threshold => score >= threshold.min);
+    return match ? match.grade : "F";
+  };
+  
+  const currentLetter = getLetterGrade(normalizedGrade);
+
+  // Helper for color based on letter grade (roughly)
+  const getGradeColor = (letter: string) => {
+    if (letter.startsWith("A")) return "text-emerald-600 dark:text-emerald-400";
+    if (letter.startsWith("B")) return "text-blue-600 dark:text-blue-400";
+    if (letter.startsWith("C")) return "text-yellow-600 dark:text-yellow-400";
+    if (letter.startsWith("D")) return "text-orange-600 dark:text-orange-400";
     return "text-destructive";
   };
-
-  const getLetterGrade = (score: number) => {
-    if (score >= 93) return "A";
-    if (score >= 90) return "A-";
-    if (score >= 87) return "B+";
-    if (score >= 83) return "B";
-    if (score >= 80) return "B-";
-    if (score >= 77) return "C+";
-    if (score >= 73) return "C";
-    if (score >= 70) return "C-";
-    if (score >= 60) return "D";
-    return "F";
+  
+  const getProgressColor = (letter: string) => {
+    if (letter.startsWith("A")) return "bg-emerald-500";
+    if (letter.startsWith("B")) return "bg-blue-500";
+    if (letter.startsWith("C")) return "bg-yellow-500";
+    if (letter.startsWith("D")) return "bg-orange-500";
+    return "bg-destructive";
   };
 
   return (
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card rounded-xl shadow-sm border border-border overflow-hidden"
+      className="bg-card rounded-xl shadow-sm border border-border overflow-visible"
     >
       {/* Course Header */}
       <div className="p-6 flex items-start gap-4">
@@ -112,28 +108,47 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
               placeholder="Course Name"
             />
             <div className="text-right">
-               <div className={cn("text-4xl font-mono font-bold tracking-tight", getGradeColor(normalizedGrade))}>
+               <div className={cn("text-4xl font-mono font-bold tracking-tight", getGradeColor(currentLetter))}>
                 {normalizedGrade.toFixed(1)}%
                </div>
                <div className="text-sm font-medium text-muted-foreground flex items-center justify-end gap-1">
-                  Grade: {getLetterGrade(normalizedGrade)}
+                  Grade: {currentLetter}
                </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-            <div className="flex items-center gap-2">
-               <Calculator size={14} />
-               <span>{course.categories.length} Categories</span>
+          <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground mb-4">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                 <Calculator size={14} />
+                 <span>{course.categories.length} Categories</span>
+              </div>
+              <div className={cn("flex items-center gap-1", totalWeight !== 100 ? "text-amber-500 font-medium" : "text-emerald-600")}>
+                 <span>Weight: {totalWeight}%</span>
+              </div>
             </div>
-            <div className={cn("flex items-center gap-1", totalWeight !== 100 ? "text-amber-500 font-medium" : "text-emerald-600")}>
-               <span>Weight: {totalWeight}%</span>
+            
+            <div className="flex items-center gap-2">
+               <TargetGradeCalculator 
+                 categories={course.categories} 
+                 gradeScale={gradeScale} 
+               />
+               <Button 
+                 variant="ghost" 
+                 size="icon" 
+                 className="h-8 w-8" 
+                 onClick={() => setShowSettings(true)}
+               >
+                 <Settings2 size={16} />
+               </Button>
             </div>
           </div>
 
-          <Progress value={normalizedGrade} className="h-2" indicatorClassName={
-             normalizedGrade >= 90 ? "bg-emerald-500" : normalizedGrade >= 80 ? "bg-blue-500" : "bg-yellow-500"
-          } />
+          <Progress 
+            value={normalizedGrade} 
+            className="h-2" 
+            indicatorClassName={getProgressColor(currentLetter)} 
+          />
         </div>
 
         <Button
@@ -179,6 +194,13 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
           </motion.div>
         )}
       </AnimatePresence>
+      
+      <GradeScaleSettings 
+        open={showSettings}
+        onOpenChange={setShowSettings}
+        scale={gradeScale}
+        onUpdate={(newScale) => onUpdate({ ...course, gradeScale: newScale })}
+      />
     </motion.div>
   );
 }

@@ -2,23 +2,10 @@ import React from "react";
 import { Plus, Trash2, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Slider } from "@/components/ui/slider";
 import { GradeInput } from "./GradeInput";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-
-export type GradeItem = {
-  id: string;
-  value: number;
-  max: number;
-};
-
-export type GradeCategoryData = {
-  id: string;
-  name: string;
-  weight: number;
-  grades: GradeItem[];
-};
+import { GradeCategoryData, GradeItem } from "./types";
 
 interface CategoryRowProps {
   category: GradeCategoryData;
@@ -31,8 +18,6 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
     ? category.grades.reduce((acc, g) => acc + (g.value / g.max), 0) / category.grades.length
     : 0;
   
-  const contribution = average * (category.weight / 100);
-
   const addGrade = () => {
     const newGrade: GradeItem = {
       id: Math.random().toString(36).substr(2, 9),

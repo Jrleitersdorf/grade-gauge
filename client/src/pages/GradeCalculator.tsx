@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Plus, BookOpen, GraduationCap } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { CourseCard, CourseData } from "@/components/calculator/CourseCard";
+import { Plus } from "lucide-react";
+import { CourseCard } from "@/components/calculator/CourseCard";
+import { CourseData, DEFAULT_GRADE_SCALE } from "@/components/calculator/types";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function GradeCalculator() {
@@ -9,6 +9,7 @@ export default function GradeCalculator() {
     {
       id: "1",
       name: "Calculus I",
+      gradeScale: DEFAULT_GRADE_SCALE,
       categories: [
         {
           id: "c1",
@@ -41,6 +42,7 @@ export default function GradeCalculator() {
     const newCourse: CourseData = {
       id: Math.random().toString(36).substr(2, 9),
       name: "New Course",
+      gradeScale: DEFAULT_GRADE_SCALE,
       categories: [
         {
           id: Math.random().toString(36).substr(2, 9),
