@@ -2,6 +2,7 @@ export type GradeItem = {
   id: string;
   value: number;
   max: number;
+  excluded?: boolean; // Manual exclusion flag
 };
 
 export type GradeCategoryData = {
@@ -9,6 +10,7 @@ export type GradeCategoryData = {
   name: string;
   weight: number;
   dropCount?: number; // Optional number of lowest grades to drop
+  useManualExclusion?: boolean; // If true, use excluded flags instead of dropCount
   grades: GradeItem[];
 };
 

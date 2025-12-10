@@ -1,24 +1,30 @@
 import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { EyeOff } from "lucide-react";
 
 interface GradeInputProps {
   value: number;
   max: number;
   onChange: (value: number, max: number) => void;
   onDelete?: () => void;
+  excluded?: boolean;
+  onToggleExclude?: () => void;
   className?: string;
 }
 
-export function GradeInput({ value, max, onChange, onDelete, className }: GradeInputProps) {
+export function GradeInput({ 
+  value, 
+  max, 
+  onChange, 
+  onDelete, 
+  excluded = false,
+  onToggleExclude,
+  className 
+}: GradeInputProps) {
   const [inputValue, setInputValue] = useState("");
 
-  // Initialize display value from props
   useEffect(() => {
-    // If value is 0 and we haven't touched it yet, keep it empty for nicer UX
-    // But if max isn't 100, we might want to show "0/50"
-    // The request was specifically "starts with zero and it doesn't go away"
-    // So if value is 0, let's just show empty string
     if (value === 0 && max === 100) {
       setInputValue("");
     } else if (max === 100) {
@@ -30,14 +36,11 @@ export function GradeInput({ value, max, onChange, onDelete, className }: GradeI
 
   const handleBlur = () => {
     if (inputValue === "") {
-        // If left empty, treat as 0? Or just leave as empty/0 but don't force display "0"
-        // Let's default to 0 for calculation but keep display clean
         onChange(0, max === 0 ? 100 : max);
         setInputValue(""); 
         return;
     }
 
-    // Parse the input string
     const parts = inputValue.split("/");
     let newValue = parseFloat(parts[0]);
     let newMax = parts.length > 1 ? parseFloat(parts[1]) : (max === 0 ? 100 : max);
@@ -47,7 +50,6 @@ export function GradeInput({ value, max, onChange, onDelete, className }: GradeI
 
     onChange(newValue, newMax);
     
-    // Format display
     if (newValue === 0 && newMax === 100) {
         setInputValue("");
     } else if (newMax === 100) {
@@ -66,6 +68,12 @@ export function GradeInput({ value, max, onChange, onDelete, className }: GradeI
     }
   };
 
+  const handleClick = () => {
+    if (onToggleExclude) {
+      onToggleExclude();
+    }
+  };
+
   return (
     <div className={cn("relative w-20 group", className)}>
       <Input
@@ -73,15 +81,39 @@ export function GradeInput({ value, max, onChange, onDelete, className }: GradeI
         onChange={(e) => setInputValue(e.target.value)}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        className="h-9 text-center px-1 font-mono text-sm bg-background/50 hover:bg-background focus:bg-background transition-colors border-dashed focus:border-solid placeholder:text-muted-foreground/30"
+        className={cn(
+          "h-9 text-center px-1 font-mono text-sm bg-background/50 hover:bg-background focus:bg-background transition-colors border-dashed focus:border-solid placeholder:text-muted-foreground/30",
+          excluded && "opacity-50 line-through bg-muted/30"
+        )}
         placeholder="-"
         data-testid="input-grade-value"
       />
+      
+      {/* Exclude toggle button (visible in manual mode) */}
+      {onToggleExclude && (
+        <button
+          onClick={handleClick}
+          className={cn(
+            "absolute -top-2 -left-2 w-5 h-5 rounded-full flex items-center justify-center text-[10px] transition-all",
+            excluded 
+              ? "bg-primary text-primary-foreground opacity-100" 
+              : "bg-muted text-muted-foreground opacity-0 group-hover:opacity-100"
+          )}
+          tabIndex={-1}
+          title={excluded ? "Include in average" : "Exclude from average"}
+          data-testid="button-toggle-exclude"
+        >
+          <EyeOff size={10} />
+        </button>
+      )}
+      
+      {/* Delete button */}
       {onDelete && (
         <button
           onClick={onDelete}
           className="absolute -top-2 -right-2 w-4 h-4 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[10px]"
           tabIndex={-1}
+          data-testid="button-delete-grade"
         >
           ×
         </button>

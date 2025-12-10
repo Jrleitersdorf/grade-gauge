@@ -5,9 +5,13 @@ import { GradeCategoryData, GradeItem, GradeThreshold } from "../components/calc
 /**
  * Calculates the average score for a single category (e.g., "Homework")
  * based on all grades entered in that category.
- * Supports dropping the lowest N grades.
+ * Supports dropping the lowest N grades OR manual exclusion.
  */
-export function calculateCategoryAverage(grades: GradeItem[], dropCount: number = 0): number {
+export function calculateCategoryAverage(
+  grades: GradeItem[], 
+  dropCount: number = 0, 
+  useManualExclusion: boolean = false
+): number {
   if (grades.length === 0) return 0;
   
   // Calculate percentage for each grade to compare them fairly (e.g. 4/5 vs 80/100)
@@ -20,19 +24,18 @@ export function calculateCategoryAverage(grades: GradeItem[], dropCount: number 
     };
   });
 
-  // Sort by percentage ascending (lowest first)
-  gradesWithPercentage.sort((a, b) => a.percentage - b.percentage);
+  let validGrades: typeof gradesWithPercentage;
 
-  // Remove the lowest N grades
-  // Ensure we don't drop MORE grades than exist (leave at least 0 if we drop all?)
-  // Usually if drop >= count, average is technically 100% or 0%? 
-  // Let's assume if you drop everything, you have no score yet (0%).
-  const validGrades = gradesWithPercentage.slice(dropCount);
+  if (useManualExclusion) {
+    // Filter out manually excluded grades
+    validGrades = gradesWithPercentage.filter(g => !g.excluded);
+  } else {
+    // Sort by percentage ascending (lowest first) and drop lowest N
+    gradesWithPercentage.sort((a, b) => a.percentage - b.percentage);
+    validGrades = gradesWithPercentage.slice(dropCount);
+  }
 
   if (validGrades.length === 0) {
-    // If all grades are dropped, or no grades exist
-    // If there were grades but they all got dropped, effective average is usually undefined or treated as 100 temporarily?
-    // But safely return 0.
     return 0;
   }
   
@@ -54,8 +57,12 @@ export function calculateCourseCurrentGrade(categories: GradeCategoryData[]) {
 
   for (const cat of categories) {
     if (cat.grades.length > 0) {
-      const catAvg = calculateCategoryAverage(cat.grades, cat.dropCount || 0); // Returns 0-100
-      weightedSum += (catAvg / 100) * cat.weight; // (0.95 * 20) = 19 points
+      const catAvg = calculateCategoryAverage(
+        cat.grades, 
+        cat.dropCount || 0, 
+        cat.useManualExclusion || false
+      );
+      weightedSum += (catAvg / 100) * cat.weight;
       gradedWeight += cat.weight;
     }
   }
