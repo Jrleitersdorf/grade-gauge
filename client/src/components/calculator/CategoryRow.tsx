@@ -22,6 +22,8 @@ interface CategoryRowProps {
   onDelete: () => void;
   onAddGrade: () => Promise<GradeItem | null>;
   onDeleteGrade: (gradeId: string) => Promise<void>;
+  gradeScale?: { grade: string; min: number }[];
+  allowLetterGrades?: boolean;
 }
 
 export function CategoryRow({ 
@@ -30,6 +32,8 @@ export function CategoryRow({
   onDelete,
   onAddGrade,
   onDeleteGrade,
+  gradeScale,
+  allowLetterGrades = true,
 }: CategoryRowProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [isAddingGrade, setIsAddingGrade] = useState(false);
@@ -64,9 +68,9 @@ export function CategoryRow({
     }
   };
 
-  const updateGrade = (id: string, value: number | null, max: number) => {
+  const updateGrade = (id: string, value: number | null, max: number, displayValue?: string) => {
     const newGrades = category.grades.map(g => 
-      g.id === id ? { ...g, value, max } : g
+      g.id === id ? { ...g, value, max, displayValue } : g
     );
     onUpdate({ ...category, grades: newGrades });
     if (id === newestGradeId) {
@@ -276,12 +280,15 @@ export function CategoryRow({
               key={grade.id}
               value={grade.value}
               max={grade.max}
+              displayValue={grade.displayValue}
               excluded={grade.excluded}
               autoDropped={autoDroppedIds.has(grade.id)}
-              onChange={(value, max) => updateGrade(grade.id, value, max)}
+              onChange={(value, max, displayValue) => updateGrade(grade.id, value, max, displayValue)}
               onDelete={() => onDeleteGrade(grade.id)}
               onToggleExclude={useManualExclusion ? () => toggleGradeExclusion(grade.id) : undefined}
               autoFocus={grade.id === newestGradeId}
+              gradeScale={gradeScale}
+              allowLetterGrades={allowLetterGrades}
             />
           ))}
           

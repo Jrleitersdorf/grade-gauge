@@ -3,6 +3,7 @@ import { X, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +17,8 @@ interface GradeScaleSettingsProps {
   onOpenChange: (open: boolean) => void;
   scale: GradeThreshold[];
   onUpdate: (scale: GradeThreshold[]) => void;
+  allowLetterGrades?: boolean;
+  onAllowLetterGradesChange?: (allow: boolean) => void;
 }
 
 export function GradeScaleSettings({
@@ -23,6 +26,8 @@ export function GradeScaleSettings({
   onOpenChange,
   scale,
   onUpdate,
+  allowLetterGrades = true,
+  onAllowLetterGradesChange,
 }: GradeScaleSettingsProps) {
   const handleChange = (index: number, field: keyof GradeThreshold, value: string | number) => {
     const newScale = [...scale];
@@ -44,6 +49,26 @@ export function GradeScaleSettings({
         </DialogHeader>
         
         <div className="space-y-4 py-4">
+          {/* Toggle for letter grade input */}
+          {onAllowLetterGradesChange && (
+            <div className="flex items-center justify-between pb-3 border-b">
+              <div>
+                <Label htmlFor="allow-letters" className="text-sm font-medium">
+                  Allow letter grade input
+                </Label>
+                <p className="text-xs text-muted-foreground mt-1">
+                  When enabled, you can type letters like "A" or "B+" as grades
+                </p>
+              </div>
+              <Switch
+                id="allow-letters"
+                checked={allowLetterGrades}
+                onCheckedChange={onAllowLetterGradesChange}
+                data-testid="switch-allow-letter-grades"
+              />
+            </div>
+          )}
+          
           <div className="flex items-center justify-between text-sm text-muted-foreground pb-2 border-b">
             <span>Letter Grade</span>
             <span>Minimum %</span>

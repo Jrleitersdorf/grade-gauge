@@ -227,6 +227,8 @@ export function CourseCard({
                       onDelete={() => onDeleteCategory(cat.id)}
                       onAddGrade={() => onAddGrade(cat.id)}
                       onDeleteGrade={onDeleteGrade}
+                      gradeScale={gradeScale}
+                      allowLetterGrades={course.allowLetterGrades !== false}
                     />
                   ))}
                 </SortableContext>
@@ -257,6 +259,8 @@ export function CourseCard({
         onOpenChange={setShowSettings}
         scale={gradeScale}
         onUpdate={(newScale) => onUpdate({ ...course, gradeScale: newScale })}
+        allowLetterGrades={course.allowLetterGrades !== false}
+        onAllowLetterGradesChange={(allow) => onUpdate({ ...course, allowLetterGrades: allow })}
       />
     </div>
   );

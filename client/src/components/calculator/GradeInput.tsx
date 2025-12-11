@@ -7,19 +7,22 @@ import { GradeThreshold, DEFAULT_GRADE_SCALE } from "./types";
 interface GradeInputProps {
   value: number | null;
   max: number;
-  onChange: (value: number | null, max: number) => void;
+  displayValue?: string; // Original input (e.g., "A", "9.5")
+  onChange: (value: number | null, max: number, displayValue?: string) => void;
   onDelete?: () => void;
   excluded?: boolean;
   autoDropped?: boolean;
   onToggleExclude?: () => void;
   autoFocus?: boolean;
   gradeScale?: GradeThreshold[];
+  allowLetterGrades?: boolean;
   className?: string;
 }
 
 export function GradeInput({ 
   value, 
   max, 
+  displayValue,
   onChange, 
   onDelete, 
   excluded = false,
@@ -27,20 +30,25 @@ export function GradeInput({
   onToggleExclude,
   autoFocus = false,
   gradeScale = DEFAULT_GRADE_SCALE,
+  allowLetterGrades = true,
   className 
 }: GradeInputProps) {
   const [inputValue, setInputValue] = useState("");
+  const [hasError, setHasError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (value === null) {
+    // Use displayValue if it exists (for letter grades), otherwise show numeric value
+    if (displayValue) {
+      setInputValue(displayValue);
+    } else if (value === null) {
       setInputValue("");
     } else if (max === 100) {
       setInputValue(value.toString());
     } else {
       setInputValue(`${value}/${max}`);
     }
-  }, [value, max]);
+  }, [value, max, displayValue]);
 
   useEffect(() => {
     if (autoFocus && inputRef.current) {
@@ -48,47 +56,67 @@ export function GradeInput({
     }
   }, [autoFocus]);
 
-  const parseLetterGrade = (input: string): number | null => {
+  const parseLetterGrade = (input: string): { value: number; letter: string } | null => {
     const upperInput = input.toUpperCase().trim();
     const threshold = gradeScale.find(t => t.grade.toUpperCase() === upperInput);
     if (threshold) {
-      return threshold.min;
+      return { value: threshold.min, letter: threshold.grade };
     }
     return null;
   };
 
+  const isLetterInput = (input: string): boolean => {
+    const trimmed = input.trim();
+    // Check if it starts with a letter (not a number)
+    return /^[a-zA-Z]/.test(trimmed);
+  };
+
   const handleBlur = () => {
+    setHasError(false);
+    
     if (inputValue.trim() === "") {
-      onChange(null, max === 0 ? 100 : max);
+      onChange(null, max === 0 ? 100 : max, undefined);
       setInputValue("");
       return;
     }
 
-    const letterGradeValue = parseLetterGrade(inputValue);
-    if (letterGradeValue !== null) {
-      onChange(letterGradeValue, 100);
-      setInputValue(letterGradeValue.toString());
-      return;
+    // Check if it's a letter grade attempt
+    if (isLetterInput(inputValue)) {
+      // If letter grades are disabled, show error
+      if (!allowLetterGrades) {
+        setHasError(true);
+        return;
+      }
+      
+      const letterGradeResult = parseLetterGrade(inputValue);
+      if (letterGradeResult !== null) {
+        // Store the letter as displayValue, numeric value for calculations
+        onChange(letterGradeResult.value, 100, letterGradeResult.letter);
+        setInputValue(letterGradeResult.letter);
+        return;
+      } else {
+        // Invalid letter grade
+        setHasError(true);
+        return;
+      }
     }
 
+    // Parse numeric input
     const parts = inputValue.split("/");
     let newValue = parseFloat(parts[0]);
     let newMax = parts.length > 1 ? parseFloat(parts[1]) : (max === 0 ? 100 : max);
 
     if (isNaN(newValue)) {
-      onChange(null, newMax);
+      onChange(null, newMax, undefined);
       setInputValue("");
       return;
     }
     if (isNaN(newMax) || newMax === 0) newMax = 100;
 
-    onChange(newValue, newMax);
-    
-    if (newMax === 100) {
-      setInputValue(newValue.toString());
-    } else {
-      setInputValue(`${newValue}/${newMax}`);
-    }
+    // For numeric values, store the display format if it's a decimal or fraction
+    const displayStr = newMax === 100 ? newValue.toString() : `${newValue}/${newMax}`;
+    onChange(newValue, newMax, displayStr);
+    setInputValue(displayStr);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -117,7 +145,8 @@ export function GradeInput({
         className={cn(
           "h-9 text-center px-1 font-mono text-sm bg-background/50 hover:bg-background focus:bg-background transition-colors border-dashed focus:border-solid placeholder:text-muted-foreground/30",
           excluded && "opacity-50 line-through bg-muted/30",
-          autoDropped && "opacity-60 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50"
+          autoDropped && "opacity-60 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50",
+          hasError && "border-destructive border-solid bg-destructive/10 text-destructive"
         )}
         placeholder="-"
         data-testid="input-grade-value"

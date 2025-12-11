@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, jsonb, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, jsonb, boolean, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -9,6 +9,7 @@ export const courses = pgTable("courses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   gradeScale: jsonb("grade_scale").notNull().$type<Array<{ grade: string; min: number }>>(),
+  allowLetterGrades: boolean("allow_letter_grades").default(true),
 });
 
 export const categories = pgTable("categories", {
@@ -24,8 +25,9 @@ export const categories = pgTable("categories", {
 export const grades = pgTable("grades", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   categoryId: varchar("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
-  value: integer("value").notNull(),
-  max: integer("max").notNull(),
+  value: real("value"), // Nullable to support empty grades, real for decimals
+  max: real("max").notNull(),
+  displayValue: text("display_value"), // Store original input (e.g., "A", "9.5")
   excluded: boolean("excluded").default(false),
   orderIndex: integer("order_index").notNull(), // For maintaining grade order
 });

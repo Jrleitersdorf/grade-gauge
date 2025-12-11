@@ -48,6 +48,7 @@ export default function GradeCalculator() {
     id: detail.id,
     name: detail.name,
     gradeScale: detail.gradeScale || DEFAULT_GRADE_SCALE,
+    allowLetterGrades: detail.allowLetterGrades !== false,
     categories: (detail.categories || [])
       .sort((a: any, b: any) => (a.orderIndex || 0) - (b.orderIndex || 0))
       .map((cat: any) => ({
@@ -62,6 +63,7 @@ export default function GradeCalculator() {
             id: g.id,
             value: g.value,
             max: g.max,
+            displayValue: g.displayValue || undefined,
             excluded: g.excluded || false,
           })),
       })),
@@ -105,6 +107,7 @@ export default function GradeCalculator() {
       body: JSON.stringify({
         name: course.name,
         gradeScale: course.gradeScale,
+        allowLetterGrades: course.allowLetterGrades !== false,
       }),
     });
 
@@ -128,8 +131,9 @@ export default function GradeCalculator() {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            value: grade.value ?? 0, // Convert null to 0 for database
+            value: grade.value, // Keep null as null for empty grades
             max: grade.max,
+            displayValue: grade.displayValue || null,
             excluded: grade.excluded || false,
             orderIndex: j,
           }),
@@ -250,8 +254,9 @@ export default function GradeCalculator() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           categoryId,
-          value: 0,
+          value: null, // Start with null for empty input
           max: 100,
+          displayValue: null,
           excluded: false,
           orderIndex,
         }),
@@ -264,6 +269,7 @@ export default function GradeCalculator() {
         id: newGradeData.id,
         value: null, // Start empty so user can enter value
         max: newGradeData.max,
+        displayValue: undefined,
         excluded: false,
       };
       

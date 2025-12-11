@@ -2,6 +2,7 @@ export type GradeItem = {
   id: string;
   value: number | null; // null means empty (not entered yet), 0 means actual zero
   max: number;
+  displayValue?: string; // Original input (e.g., "A", "9.5") for letter grades
   excluded?: boolean; // Manual exclusion flag
 };
 
@@ -37,4 +38,5 @@ export type CourseData = {
   name: string;
   categories: GradeCategoryData[];
   gradeScale: GradeThreshold[];
+  allowLetterGrades?: boolean; // If false, letter grade input is disabled
 };
