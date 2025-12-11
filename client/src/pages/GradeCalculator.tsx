@@ -3,7 +3,6 @@ import { Plus, Loader2 } from "lucide-react";
 import { CourseCard } from "@/components/calculator/CourseCard";
 import { CourseData, GradeCategoryData, GradeItem, DEFAULT_GRADE_SCALE } from "@/components/calculator/types";
 import { calculateNormalizedGrade } from "@/lib/grade-math";
-import { motion, AnimatePresence } from "framer-motion";
 
 const API_BASE = "/api";
 
@@ -129,7 +128,7 @@ export default function GradeCalculator() {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            value: grade.value,
+            value: grade.value ?? 0, // Convert null to 0 for database
             max: grade.max,
             excluded: grade.excluded || false,
             orderIndex: j,
@@ -263,7 +262,7 @@ export default function GradeCalculator() {
       
       const newGrade: GradeItem = {
         id: newGradeData.id,
-        value: newGradeData.value,
+        value: null, // Start empty so user can enter value
         max: newGradeData.max,
         excluded: false,
       };
@@ -394,35 +393,31 @@ export default function GradeCalculator() {
 
         {/* Courses List */}
         <div className="space-y-6">
-          <AnimatePresence>
-            {courses.map((course, index) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                onUpdate={(updated) => updateCourse(index, updated)}
-                onDelete={() => deleteCourse(index)}
-                onAddCategory={() => addCategory(course.id)}
-                onDeleteCategory={deleteCategory}
-                onAddGrade={addGrade}
-                onDeleteGrade={deleteGrade}
-              />
-            ))}
-          </AnimatePresence>
+          {courses.map((course, index) => (
+            <CourseCard
+              key={course.id}
+              course={course}
+              onUpdate={(updated) => updateCourse(index, updated)}
+              onDelete={() => deleteCourse(index)}
+              onAddCategory={() => addCategory(course.id)}
+              onDeleteCategory={deleteCategory}
+              onAddGrade={addGrade}
+              onDeleteGrade={deleteGrade}
+            />
+          ))}
         </div>
 
         {/* Add Course Button */}
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
+        <button
           onClick={addCourse}
           data-testid="button-add-course"
-          className="w-full py-8 border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-primary/5 transition-all group"
+          className="w-full py-8 border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-primary/5 transition-all group hover:scale-[1.01] active:scale-[0.99]"
         >
           <div className="h-12 w-12 rounded-full bg-muted group-hover:bg-primary/10 flex items-center justify-center mb-3 transition-colors">
             <Plus className="h-6 w-6" />
           </div>
           <span className="text-sm font-medium">Add New Course</span>
-        </motion.button>
+        </button>
       </div>
     </div>
   );

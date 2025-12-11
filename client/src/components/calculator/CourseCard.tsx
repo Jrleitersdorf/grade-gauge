@@ -8,7 +8,6 @@ import { GradeScaleSettings } from "./GradeScaleSettings";
 import { TargetGradeCalculator } from "./TargetGradeCalculator";
 import { CourseData, GradeCategoryData, GradeItem, DEFAULT_GRADE_SCALE } from "./types";
 import { calculateNormalizedGrade } from "@/lib/grade-math";
-import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
   DndContext,
@@ -116,11 +115,7 @@ export function CourseCard({
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-card rounded-xl shadow-sm border border-border overflow-visible"
-    >
+    <div className="bg-card rounded-xl shadow-sm border border-border overflow-visible transition-all duration-200">
       {/* Course Header */}
       <div className="p-4 md:p-6 flex flex-col md:flex-row md:items-start gap-4">
         <div className="flex items-start justify-between w-full md:w-auto">
@@ -212,14 +207,8 @@ export function CourseCard({
       </div>
 
       {/* Expanded Content */}
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="border-t border-border bg-muted/10"
-          >
+      {isExpanded && (
+        <div className="border-t border-border bg-muted/10">
             <div className="p-4 md:p-6 space-y-4">
               <DndContext
                 sensors={sensors}
@@ -260,9 +249,8 @@ export function CourseCard({
                  </Button>
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
       
       <GradeScaleSettings 
         open={showSettings}
@@ -270,6 +258,6 @@ export function CourseCard({
         scale={gradeScale}
         onUpdate={(newScale) => onUpdate({ ...course, gradeScale: newScale })}
       />
-    </motion.div>
+    </div>
   );
 }

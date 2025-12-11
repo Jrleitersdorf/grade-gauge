@@ -3,7 +3,6 @@ import { Plus, Trash2, Settings, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GradeInput } from "./GradeInput";
-import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { GradeCategoryData, GradeItem } from "./types";
 import { calculateCategoryAverage } from "@/lib/grade-math";
@@ -34,6 +33,8 @@ export function CategoryRow({
 }: CategoryRowProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [isAddingGrade, setIsAddingGrade] = useState(false);
+  const [newestGradeId, setNewestGradeId] = useState<string | null>(null);
+  const [weightInput, setWeightInput] = useState(category.weight === 0 ? "" : category.weight.toString());
   
   const {
     attributes,
@@ -54,17 +55,23 @@ export function CategoryRow({
     if (isAddingGrade) return;
     setIsAddingGrade(true);
     try {
-      await onAddGrade();
+      const newGrade = await onAddGrade();
+      if (newGrade) {
+        setNewestGradeId(newGrade.id);
+      }
     } finally {
       setIsAddingGrade(false);
     }
   };
 
-  const updateGrade = (id: string, value: number, max: number) => {
+  const updateGrade = (id: string, value: number | null, max: number) => {
     const newGrades = category.grades.map(g => 
       g.id === id ? { ...g, value, max } : g
     );
     onUpdate({ ...category, grades: newGrades });
+    if (id === newestGradeId) {
+      setNewestGradeId(null);
+    }
   };
 
   const toggleGradeExclusion = (id: string) => {
@@ -72,6 +79,18 @@ export function CategoryRow({
       g.id === id ? { ...g, excluded: !g.excluded } : g
     );
     onUpdate({ ...category, grades: newGrades });
+  };
+
+  const handleWeightChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setWeightInput(val);
+    onUpdate({ ...category, weight: Number(val) || 0 });
+  };
+
+  const handleWeightBlur = () => {
+    if (weightInput === "" || weightInput === "0") {
+      setWeightInput("");
+    }
   };
 
   const dropCount = category.dropCount || 0;
@@ -83,8 +102,7 @@ export function CategoryRow({
 
   const style = {
     transform: CSS.Transform.toString(transform),
-    transition: transition || 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)',
-    opacity: isDragging ? 0.8 : 1,
+    transition: isDragging ? 'none' : 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)',
     zIndex: isDragging ? 50 : undefined,
   };
 
@@ -93,18 +111,22 @@ export function CategoryRow({
       return new Set();
     }
     
-    const gradesWithPercentage = category.grades.map(g => {
+    const enteredGrades = category.grades.filter(g => g.value !== null);
+    if (enteredGrades.length === 0) return new Set();
+    
+    const gradesWithPercentage = enteredGrades.map(g => {
       const max = g.max === 0 ? 100 : g.max;
+      const value = g.value as number;
       return {
         id: g.id,
-        percentage: (g.value / max) * 100,
+        percentage: (value / max) * 100,
       };
     });
     
     gradesWithPercentage.sort((a, b) => a.percentage - b.percentage);
     
     const droppedIds = new Set<string>();
-    const effectiveDropCount = Math.min(dropCount, category.grades.length - 1);
+    const effectiveDropCount = Math.min(dropCount, enteredGrades.length - 1);
     for (let i = 0; i < effectiveDropCount; i++) {
       droppedIds.add(gradesWithPercentage[i].id);
     }
@@ -115,12 +137,12 @@ export function CategoryRow({
   const autoDroppedIds = getAutoDroppedGradeIds();
 
   return (
-    <motion.div 
+    <div 
       ref={setNodeRef}
       style={style}
       className={cn(
-        "bg-background rounded-lg border border-border p-3 md:p-4 relative",
-        isDragging && "shadow-lg ring-2 ring-primary/20"
+        "bg-background rounded-lg border border-border p-3 md:p-4 relative transition-shadow",
+        isDragging && "shadow-lg ring-2 ring-primary/20 opacity-90"
       )}
     >
       <div className="flex flex-col md:flex-row md:items-center gap-4">
@@ -146,11 +168,13 @@ export function CategoryRow({
           <div className="flex items-center gap-1">
             <Input
               type="number"
-              value={category.weight}
-              onChange={(e) => onUpdate({ ...category, weight: Number(e.target.value) || 0 })}
+              value={weightInput}
+              onChange={handleWeightChange}
+              onBlur={handleWeightBlur}
               className="w-16 text-center font-mono bg-transparent border-transparent hover:border-border focus:border-input"
               min={0}
               max={100}
+              placeholder="0"
               data-testid="input-category-weight"
             />
             <span className="text-muted-foreground text-sm">%</span>
@@ -247,27 +271,19 @@ export function CategoryRow({
       
       <div className="mt-3 pt-3 border-t border-border/50">
         <div className="flex flex-wrap gap-2 items-center">
-          <AnimatePresence mode="popLayout">
-            {category.grades.map((grade) => (
-              <motion.div
-                key={grade.id}
-                layout
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-              >
-                <GradeInput
-                  value={grade.value}
-                  max={grade.max}
-                  excluded={grade.excluded}
-                  autoDropped={autoDroppedIds.has(grade.id)}
-                  onChange={(value, max) => updateGrade(grade.id, value, max)}
-                  onDelete={() => onDeleteGrade(grade.id)}
-                  onToggleExclude={useManualExclusion ? () => toggleGradeExclusion(grade.id) : undefined}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          {category.grades.map((grade) => (
+            <GradeInput
+              key={grade.id}
+              value={grade.value}
+              max={grade.max}
+              excluded={grade.excluded}
+              autoDropped={autoDroppedIds.has(grade.id)}
+              onChange={(value, max) => updateGrade(grade.id, value, max)}
+              onDelete={() => onDeleteGrade(grade.id)}
+              onToggleExclude={useManualExclusion ? () => toggleGradeExclusion(grade.id) : undefined}
+              autoFocus={grade.id === newestGradeId}
+            />
+          ))}
           
           <Button
             onClick={handleAddGrade}
@@ -290,6 +306,6 @@ export function CategoryRow({
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

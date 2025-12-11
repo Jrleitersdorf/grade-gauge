@@ -1,6 +1,6 @@
 export type GradeItem = {
   id: string;
-  value: number;
+  value: number | null; // null means empty (not entered yet), 0 means actual zero
   max: number;
   excluded?: boolean; // Manual exclusion flag
 };

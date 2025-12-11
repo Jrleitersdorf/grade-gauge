@@ -12,14 +12,19 @@ export function calculateCategoryAverage(
   dropCount: number = 0, 
   useManualExclusion: boolean = false
 ): number {
-  if (grades.length === 0) return 0;
+  // Filter out grades with null values (empty/not entered yet)
+  const enteredGrades = grades.filter(g => g.value !== null);
+  
+  if (enteredGrades.length === 0) return 0;
   
   // Calculate percentage for each grade to compare them fairly (e.g. 4/5 vs 80/100)
-  const gradesWithPercentage = grades.map(g => {
+  const gradesWithPercentage = enteredGrades.map(g => {
     const max = g.max === 0 ? 100 : g.max;
+    const value = g.value as number; // Safe because we filtered nulls
     return {
       ...g,
-      percentage: (g.value / max) * 100,
+      value,
+      percentage: (value / max) * 100,
       actualMax: max
     };
   });

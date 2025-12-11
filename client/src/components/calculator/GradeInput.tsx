@@ -1,16 +1,19 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { EyeOff, TrendingDown } from "lucide-react";
+import { GradeThreshold, DEFAULT_GRADE_SCALE } from "./types";
 
 interface GradeInputProps {
-  value: number;
+  value: number | null;
   max: number;
-  onChange: (value: number, max: number) => void;
+  onChange: (value: number | null, max: number) => void;
   onDelete?: () => void;
   excluded?: boolean;
   autoDropped?: boolean;
   onToggleExclude?: () => void;
+  autoFocus?: boolean;
+  gradeScale?: GradeThreshold[];
   className?: string;
 }
 
@@ -22,12 +25,15 @@ export function GradeInput({
   excluded = false,
   autoDropped = false,
   onToggleExclude,
+  autoFocus = false,
+  gradeScale = DEFAULT_GRADE_SCALE,
   className 
 }: GradeInputProps) {
   const [inputValue, setInputValue] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (value === 0 && max === 100) {
+    if (value === null) {
       setInputValue("");
     } else if (max === 100) {
       setInputValue(value.toString());
@@ -36,25 +42,49 @@ export function GradeInput({
     }
   }, [value, max]);
 
+  useEffect(() => {
+    if (autoFocus && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [autoFocus]);
+
+  const parseLetterGrade = (input: string): number | null => {
+    const upperInput = input.toUpperCase().trim();
+    const threshold = gradeScale.find(t => t.grade.toUpperCase() === upperInput);
+    if (threshold) {
+      return threshold.min;
+    }
+    return null;
+  };
+
   const handleBlur = () => {
-    if (inputValue === "") {
-        onChange(0, max === 0 ? 100 : max);
-        setInputValue(""); 
-        return;
+    if (inputValue.trim() === "") {
+      onChange(null, max === 0 ? 100 : max);
+      setInputValue("");
+      return;
+    }
+
+    const letterGradeValue = parseLetterGrade(inputValue);
+    if (letterGradeValue !== null) {
+      onChange(letterGradeValue, 100);
+      setInputValue(letterGradeValue.toString());
+      return;
     }
 
     const parts = inputValue.split("/");
     let newValue = parseFloat(parts[0]);
     let newMax = parts.length > 1 ? parseFloat(parts[1]) : (max === 0 ? 100 : max);
 
-    if (isNaN(newValue)) newValue = 0;
+    if (isNaN(newValue)) {
+      onChange(null, newMax);
+      setInputValue("");
+      return;
+    }
     if (isNaN(newMax) || newMax === 0) newMax = 100;
 
     onChange(newValue, newMax);
     
-    if (newValue === 0 && newMax === 100) {
-        setInputValue("");
-    } else if (newMax === 100) {
+    if (newMax === 100) {
       setInputValue(newValue.toString());
     } else {
       setInputValue(`${newValue}/${newMax}`);
@@ -79,6 +109,7 @@ export function GradeInput({
   return (
     <div className={cn("relative w-20 group", className)}>
       <Input
+        ref={inputRef}
         value={inputValue}
         onChange={(e) => setInputValue(e.target.value)}
         onBlur={handleBlur}
@@ -92,7 +123,6 @@ export function GradeInput({
         data-testid="input-grade-value"
       />
       
-      {/* Status indicator: Only show ONE of these at a time */}
       {/* Auto-dropped indicator (only when NOT in manual mode) */}
       {autoDropped && !onToggleExclude && (
         <div 
