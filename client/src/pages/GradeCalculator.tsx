@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Plus, Loader2 } from "lucide-react";
 import { CourseCard } from "@/components/calculator/CourseCard";
-import { CourseData, DEFAULT_GRADE_SCALE } from "@/components/calculator/types";
+import { CourseData, GradeCategoryData, GradeItem, DEFAULT_GRADE_SCALE } from "@/components/calculator/types";
 import { calculateNormalizedGrade } from "@/lib/grade-math";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -13,9 +13,8 @@ export default function GradeCalculator() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const pendingSaveRef = useRef<CourseData[] | null>(null);
+  const pendingSaveRef = useRef<Map<string, CourseData>>(new Map());
 
-  // Load courses on mount
   useEffect(() => {
     loadCourses();
   }, []);
@@ -27,30 +26,12 @@ export default function GradeCalculator() {
       if (!res.ok) throw new Error("Failed to load courses");
       const courseList = await res.json();
       
-      // Load full details for each course
       const fullCourses = await Promise.all(
         courseList.map(async (c: any) => {
           const detailRes = await fetch(`${API_BASE}/courses/${c.id}`);
           if (!detailRes.ok) return null;
           const detail = await detailRes.json();
-          return {
-            id: detail.id,
-            name: detail.name,
-            gradeScale: detail.gradeScale || DEFAULT_GRADE_SCALE,
-            categories: (detail.categories || []).map((cat: any) => ({
-              id: cat.id,
-              name: cat.name,
-              weight: cat.weight,
-              dropCount: cat.dropCount || 0,
-              useManualExclusion: cat.useManualExclusion || false,
-              grades: (cat.grades || []).map((g: any) => ({
-                id: g.id,
-                value: g.value,
-                max: g.max,
-                excluded: g.excluded || false,
-              })),
-            })),
-          };
+          return transformCourseData(detail);
         })
       );
       
@@ -64,76 +45,61 @@ export default function GradeCalculator() {
     }
   };
 
-  // Helper to load a single course with full details
-  const loadCourseDetails = async (courseId: string): Promise<CourseData | null> => {
-    try {
-      const res = await fetch(`${API_BASE}/courses/${courseId}`);
-      if (!res.ok) return null;
-      const detail = await res.json();
-      return {
-        id: detail.id,
-        name: detail.name,
-        gradeScale: detail.gradeScale || DEFAULT_GRADE_SCALE,
-        categories: (detail.categories || []).map((cat: any) => ({
-          id: cat.id,
-          name: cat.name,
-          weight: cat.weight,
-          dropCount: cat.dropCount || 0,
-          useManualExclusion: cat.useManualExclusion || false,
-          grades: (cat.grades || []).map((g: any) => ({
+  const transformCourseData = (detail: any): CourseData => ({
+    id: detail.id,
+    name: detail.name,
+    gradeScale: detail.gradeScale || DEFAULT_GRADE_SCALE,
+    categories: (detail.categories || [])
+      .sort((a: any, b: any) => (a.orderIndex || 0) - (b.orderIndex || 0))
+      .map((cat: any) => ({
+        id: cat.id,
+        name: cat.name,
+        weight: cat.weight,
+        dropCount: cat.dropCount || 0,
+        useManualExclusion: cat.useManualExclusion || false,
+        grades: (cat.grades || [])
+          .sort((a: any, b: any) => (a.orderIndex || 0) - (b.orderIndex || 0))
+          .map((g: any) => ({
             id: g.id,
             value: g.value,
             max: g.max,
             excluded: g.excluded || false,
           })),
-        })),
-      };
-    } catch {
-      return null;
-    }
-  };
+      })),
+  });
 
-  // Debounced save function
-  const debouncedSave = useCallback((coursesToSave: CourseData[]) => {
-    pendingSaveRef.current = coursesToSave;
+  // Debounced save for value changes only
+  const debouncedSave = useCallback((courseId: string, course: CourseData) => {
+    pendingSaveRef.current.set(courseId, course);
     
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
     }
     
     saveTimeoutRef.current = setTimeout(async () => {
-      const toSave = pendingSaveRef.current;
-      if (!toSave) return;
+      const toSave = new Map(pendingSaveRef.current);
+      pendingSaveRef.current.clear();
+      
+      if (toSave.size === 0) return;
       
       setIsSaving(true);
       try {
-        // Save all courses and refresh to get server IDs
-        const refreshedCourses: CourseData[] = [];
-        for (const course of toSave) {
-          await saveCourse(course);
-          // Reload the course to get server-assigned IDs for new items
-          const refreshed = await loadCourseDetails(course.id);
-          if (refreshed) {
-            refreshedCourses.push(refreshed);
-          } else {
-            refreshedCourses.push(course);
-          }
+        const entries = Array.from(toSave.entries());
+        for (const [id, courseData] of entries) {
+          await saveExistingCourseValues(courseData);
         }
-        // Update state with server IDs
-        setCourses(refreshedCourses);
         setError(null);
       } catch (err) {
         console.error("Save error:", err);
         setError("Failed to save - your changes may not be saved");
       } finally {
         setIsSaving(false);
-        pendingSaveRef.current = null;
       }
-    }, 800); // 800ms debounce
+    }, 600);
   }, []);
 
-  const saveCourse = async (course: CourseData) => {
-    // Update course name and grade scale
+  // Save only values of existing items (no creates)
+  const saveExistingCourseValues = async (course: CourseData) => {
     await fetch(`${API_BASE}/courses/${course.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -143,97 +109,37 @@ export default function GradeCalculator() {
       }),
     });
 
-    // Get existing categories for this course
-    const existingRes = await fetch(`${API_BASE}/courses/${course.id}`);
-    const existing = await existingRes.json();
-    const existingCatIds = new Set<string>((existing.categories || []).map((c: any) => c.id));
-    const newCatIds = new Set<string>(course.categories.map((c) => c.id));
-
-    // Delete removed categories
-    const existingCatArray = Array.from(existingCatIds);
-    for (const catId of existingCatArray) {
-      if (!newCatIds.has(catId)) {
-        await fetch(`${API_BASE}/categories/${catId}`, { method: "DELETE" });
-      }
-    }
-
-    // Update or create categories
     for (let i = 0; i < course.categories.length; i++) {
       const cat = course.categories[i];
-      
-      if (existingCatIds.has(cat.id)) {
-        // Update existing category
-        await fetch(`${API_BASE}/categories/${cat.id}`, {
+      await fetch(`${API_BASE}/categories/${cat.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: cat.name,
+          weight: cat.weight,
+          dropCount: cat.dropCount || 0,
+          useManualExclusion: cat.useManualExclusion || false,
+          orderIndex: i,
+        }),
+      });
+
+      for (let j = 0; j < cat.grades.length; j++) {
+        const grade = cat.grades[j];
+        await fetch(`${API_BASE}/grades/${grade.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: cat.name,
-            weight: cat.weight,
-            dropCount: cat.dropCount || 0,
-            useManualExclusion: cat.useManualExclusion || false,
-            orderIndex: i,
+            value: grade.value,
+            max: grade.max,
+            excluded: grade.excluded || false,
+            orderIndex: j,
           }),
         });
-      } else {
-        // Create new category
-        await fetch(`${API_BASE}/categories`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            courseId: course.id,
-            name: cat.name,
-            weight: cat.weight,
-            dropCount: cat.dropCount || 0,
-            useManualExclusion: cat.useManualExclusion || false,
-            orderIndex: i,
-          }),
-        });
-      }
-
-      // Handle grades for this category
-      const existingCat = (existing.categories || []).find((c: any) => c.id === cat.id);
-      const existingGradeIds = new Set<string>((existingCat?.grades || []).map((g: any) => g.id));
-      const newGradeIds = new Set<string>(cat.grades.map((g) => g.id));
-
-      // Delete removed grades
-      const existingGradeArray = Array.from(existingGradeIds);
-      for (const gradeId of existingGradeArray) {
-        if (!newGradeIds.has(gradeId)) {
-          await fetch(`${API_BASE}/grades/${gradeId}`, { method: "DELETE" });
-        }
-      }
-
-      // Update or create grades
-      for (let j = 0; j < cat.grades.length; j++) {
-        const grade = cat.grades[j];
-        if (existingGradeIds.has(grade.id)) {
-          await fetch(`${API_BASE}/grades/${grade.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              value: grade.value,
-              max: grade.max,
-              excluded: grade.excluded || false,
-              orderIndex: j,
-            }),
-          });
-        } else {
-          await fetch(`${API_BASE}/grades`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              categoryId: cat.id,
-              value: grade.value,
-              max: grade.max,
-              excluded: grade.excluded || false,
-              orderIndex: j,
-            }),
-          });
-        }
       }
     }
   };
 
+  // Immediate add course
   const addCourse = async () => {
     try {
       const res = await fetch(`${API_BASE}/courses`, {
@@ -248,7 +154,6 @@ export default function GradeCalculator() {
       if (!res.ok) throw new Error("Failed to create course");
       const newCourse = await res.json();
       
-      // Add default category
       const catRes = await fetch(`${API_BASE}/categories`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -273,29 +178,160 @@ export default function GradeCalculator() {
           name: newCategory.name,
           weight: newCategory.weight,
           dropCount: 0,
+          useManualExclusion: false,
           grades: [],
         }],
       };
       
-      setCourses([...courses, courseData]);
+      setCourses(prev => [...prev, courseData]);
     } catch (err) {
       console.error("Add course error:", err);
       setError("Failed to create course");
     }
   };
 
-  const updateCourse = (index: number, updated: CourseData) => {
-    const newCourses = [...courses];
-    newCourses[index] = updated;
-    setCourses(newCourses);
-    debouncedSave(newCourses);
+  // Immediate add category
+  const addCategory = async (courseId: string): Promise<GradeCategoryData | null> => {
+    try {
+      const course = courses.find(c => c.id === courseId);
+      const orderIndex = course ? course.categories.length : 0;
+      
+      const res = await fetch(`${API_BASE}/categories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          courseId,
+          name: "New Category",
+          weight: 0,
+          dropCount: 0,
+          orderIndex,
+        }),
+      });
+      
+      if (!res.ok) throw new Error("Failed to create category");
+      const newCat = await res.json();
+      
+      const newCategory: GradeCategoryData = {
+        id: newCat.id,
+        name: newCat.name,
+        weight: newCat.weight,
+        dropCount: 0,
+        useManualExclusion: false,
+        grades: [],
+      };
+      
+      setCourses(prev => prev.map(c => 
+        c.id === courseId 
+          ? { ...c, categories: [...c.categories, newCategory] }
+          : c
+      ));
+      
+      return newCategory;
+    } catch (err) {
+      console.error("Add category error:", err);
+      setError("Failed to create category");
+      return null;
+    }
   };
 
+  // Immediate add grade
+  const addGrade = async (categoryId: string): Promise<GradeItem | null> => {
+    try {
+      let orderIndex = 0;
+      for (const course of courses) {
+        const cat = course.categories.find(c => c.id === categoryId);
+        if (cat) {
+          orderIndex = cat.grades.length;
+          break;
+        }
+      }
+      
+      const res = await fetch(`${API_BASE}/grades`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          categoryId,
+          value: 0,
+          max: 100,
+          excluded: false,
+          orderIndex,
+        }),
+      });
+      
+      if (!res.ok) throw new Error("Failed to create grade");
+      const newGradeData = await res.json();
+      
+      const newGrade: GradeItem = {
+        id: newGradeData.id,
+        value: newGradeData.value,
+        max: newGradeData.max,
+        excluded: false,
+      };
+      
+      setCourses(prev => prev.map(course => ({
+        ...course,
+        categories: course.categories.map(cat =>
+          cat.id === categoryId
+            ? { ...cat, grades: [...cat.grades, newGrade] }
+            : cat
+        ),
+      })));
+      
+      return newGrade;
+    } catch (err) {
+      console.error("Add grade error:", err);
+      setError("Failed to create grade");
+      return null;
+    }
+  };
+
+  // Immediate delete category
+  const deleteCategory = async (categoryId: string) => {
+    try {
+      await fetch(`${API_BASE}/categories/${categoryId}`, { method: "DELETE" });
+      setCourses(prev => prev.map(course => ({
+        ...course,
+        categories: course.categories.filter(cat => cat.id !== categoryId),
+      })));
+    } catch (err) {
+      console.error("Delete category error:", err);
+      setError("Failed to delete category");
+    }
+  };
+
+  // Immediate delete grade
+  const deleteGrade = async (gradeId: string) => {
+    try {
+      await fetch(`${API_BASE}/grades/${gradeId}`, { method: "DELETE" });
+      setCourses(prev => prev.map(course => ({
+        ...course,
+        categories: course.categories.map(cat => ({
+          ...cat,
+          grades: cat.grades.filter(g => g.id !== gradeId),
+        })),
+      })));
+    } catch (err) {
+      console.error("Delete grade error:", err);
+      setError("Failed to delete grade");
+    }
+  };
+
+  // Update course values (debounced)
+  const updateCourse = (index: number, updated: CourseData) => {
+    setCourses(prev => {
+      const newCourses = [...prev];
+      newCourses[index] = updated;
+      return newCourses;
+    });
+    debouncedSave(updated.id, updated);
+  };
+
+  // Delete course (immediate)
   const deleteCourse = async (index: number) => {
     const courseId = courses[index].id;
     try {
       await fetch(`${API_BASE}/courses/${courseId}`, { method: "DELETE" });
-      setCourses(courses.filter((_, i) => i !== index));
+      setCourses(prev => prev.filter((_, i) => i !== index));
     } catch (err) {
       console.error("Delete error:", err);
       setError("Failed to delete course");
@@ -365,6 +401,10 @@ export default function GradeCalculator() {
                 course={course}
                 onUpdate={(updated) => updateCourse(index, updated)}
                 onDelete={() => deleteCourse(index)}
+                onAddCategory={() => addCategory(course.id)}
+                onDeleteCategory={deleteCategory}
+                onAddGrade={addGrade}
+                onDeleteGrade={deleteGrade}
               />
             ))}
           </AnimatePresence>

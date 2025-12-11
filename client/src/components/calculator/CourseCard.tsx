@@ -6,7 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { CategoryRow } from "./CategoryRow";
 import { GradeScaleSettings } from "./GradeScaleSettings";
 import { TargetGradeCalculator } from "./TargetGradeCalculator";
-import { CourseData, GradeCategoryData, DEFAULT_GRADE_SCALE } from "./types";
+import { CourseData, GradeCategoryData, GradeItem, DEFAULT_GRADE_SCALE } from "./types";
 import { calculateNormalizedGrade } from "@/lib/grade-math";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -30,11 +30,24 @@ interface CourseCardProps {
   course: CourseData;
   onUpdate: (course: CourseData) => void;
   onDelete: () => void;
+  onAddCategory: () => Promise<GradeCategoryData | null>;
+  onDeleteCategory: (categoryId: string) => Promise<void>;
+  onAddGrade: (categoryId: string) => Promise<GradeItem | null>;
+  onDeleteGrade: (gradeId: string) => Promise<void>;
 }
 
-export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
+export function CourseCard({ 
+  course, 
+  onUpdate, 
+  onDelete,
+  onAddCategory,
+  onDeleteCategory,
+  onAddGrade,
+  onDeleteGrade,
+}: CourseCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
   
   const pointerSensor = useSensor(PointerSensor, {
     activationConstraint: {
@@ -46,32 +59,23 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
   });
   const sensors = useSensors(pointerSensor, keyboardSensor);
 
-  // Ensure gradeScale exists (for backward compatibility if needed)
   const gradeScale = course.gradeScale || DEFAULT_GRADE_SCALE;
-
   const totalWeight = course.categories.reduce((acc, cat) => acc + cat.weight, 0);
-  
-  // Use shared math logic for consistent calculations
   const normalizedGrade = calculateNormalizedGrade(course.categories);
-  
-  const addCategory = () => {
-    const newCategory: GradeCategoryData = {
-      id: Math.random().toString(36).substr(2, 9),
-      name: "New Category",
-      weight: 0,
-      grades: [],
-    };
-    onUpdate({ ...course, categories: [...course.categories, newCategory] });
+
+  const handleAddCategory = async () => {
+    if (isAddingCategory) return;
+    setIsAddingCategory(true);
+    try {
+      await onAddCategory();
+    } finally {
+      setIsAddingCategory(false);
+    }
   };
 
   const updateCategory = (index: number, updatedCat: GradeCategoryData) => {
     const newCategories = [...course.categories];
     newCategories[index] = updatedCat;
-    onUpdate({ ...course, categories: newCategories });
-  };
-
-  const deleteCategory = (index: number) => {
-    const newCategories = course.categories.filter((_, i) => i !== index);
     onUpdate({ ...course, categories: newCategories });
   };
 
@@ -88,7 +92,6 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
   };
 
   const getLetterGrade = (score: number) => {
-    // Sort scale descending
     const sortedScale = [...gradeScale].sort((a, b) => b.min - a.min);
     const match = sortedScale.find(threshold => score >= threshold.min);
     return match ? match.grade : "F";
@@ -96,7 +99,6 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
   
   const currentLetter = getLetterGrade(normalizedGrade);
 
-  // Helper for color based on letter grade (roughly)
   const getGradeColor = (letter: string) => {
     if (letter.startsWith("A")) return "text-emerald-600 dark:text-emerald-400";
     if (letter.startsWith("B")) return "text-blue-600 dark:text-blue-400";
@@ -126,10 +128,8 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
             <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
               <GraduationCap size={20} />
             </div>
-            {/* Mobile Title (visible only on small screens if we want strict separation, but let's just flow it) */}
           </div>
           
-          {/* Mobile Toggle Button */}
           <Button
             variant="ghost"
             size="icon"
@@ -200,7 +200,6 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
           />
         </div>
 
-        {/* Desktop Toggle Button */}
         <Button
           variant="ghost"
           size="icon"
@@ -236,7 +235,9 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
                       key={cat.id}
                       category={cat}
                       onUpdate={(updated) => updateCategory(index, updated)}
-                      onDelete={() => deleteCategory(index)}
+                      onDelete={() => onDeleteCategory(cat.id)}
+                      onAddGrade={() => onAddGrade(cat.id)}
+                      onDeleteGrade={onDeleteGrade}
                     />
                   ))}
                 </SortableContext>
@@ -247,7 +248,13 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
                     Delete Course
                  </Button>
 
-                 <Button onClick={addCategory} variant="outline" className="gap-2 border-dashed w-full md:w-auto" data-testid="button-add-category">
+                 <Button 
+                   onClick={handleAddCategory} 
+                   variant="outline" 
+                   className="gap-2 border-dashed w-full md:w-auto" 
+                   data-testid="button-add-category"
+                   disabled={isAddingCategory}
+                 >
                     <Plus size={16} />
                     Add Grading Category
                  </Button>

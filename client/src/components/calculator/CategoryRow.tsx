@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, Trash2, Settings, EyeOff, GripVertical } from "lucide-react";
+import { Plus, Trash2, Settings, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GradeInput } from "./GradeInput";
@@ -21,10 +21,19 @@ interface CategoryRowProps {
   category: GradeCategoryData;
   onUpdate: (updated: GradeCategoryData) => void;
   onDelete: () => void;
+  onAddGrade: () => Promise<GradeItem | null>;
+  onDeleteGrade: (gradeId: string) => Promise<void>;
 }
 
-export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) {
+export function CategoryRow({ 
+  category, 
+  onUpdate, 
+  onDelete,
+  onAddGrade,
+  onDeleteGrade,
+}: CategoryRowProps) {
   const [showSettings, setShowSettings] = useState(false);
+  const [isAddingGrade, setIsAddingGrade] = useState(false);
   
   const {
     attributes,
@@ -41,14 +50,14 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
     category.useManualExclusion || false
   );
   
-  const addGrade = () => {
-    const newGrade: GradeItem = {
-      id: Math.random().toString(36).substr(2, 9),
-      value: 0,
-      max: 100,
-      excluded: false,
-    };
-    onUpdate({ ...category, grades: [...category.grades, newGrade] });
+  const handleAddGrade = async () => {
+    if (isAddingGrade) return;
+    setIsAddingGrade(true);
+    try {
+      await onAddGrade();
+    } finally {
+      setIsAddingGrade(false);
+    }
   };
 
   const updateGrade = (id: string, value: number, max: number) => {
@@ -62,11 +71,6 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
     const newGrades = category.grades.map(g => 
       g.id === id ? { ...g, excluded: !g.excluded } : g
     );
-    onUpdate({ ...category, grades: newGrades });
-  };
-
-  const deleteGrade = (id: string) => {
-    const newGrades = category.grades.filter(g => g.id !== id);
     onUpdate({ ...category, grades: newGrades });
   };
 
@@ -84,7 +88,6 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
     zIndex: isDragging ? 50 : undefined,
   };
 
-  // Calculate which grades would be auto-dropped (lowest N by percentage)
   const getAutoDroppedGradeIds = (): Set<string> => {
     if (useManualExclusion || dropCount === 0 || category.grades.length === 0) {
       return new Set();
@@ -98,183 +101,168 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
       };
     });
     
-    // Sort by percentage ascending (lowest first)
     gradesWithPercentage.sort((a, b) => a.percentage - b.percentage);
     
-    // Get the IDs of the lowest N grades
     const droppedIds = new Set<string>();
-    for (let i = 0; i < Math.min(dropCount, gradesWithPercentage.length); i++) {
+    const effectiveDropCount = Math.min(dropCount, category.grades.length - 1);
+    for (let i = 0; i < effectiveDropCount; i++) {
       droppedIds.add(gradesWithPercentage[i].id);
     }
+    
     return droppedIds;
   };
 
   const autoDroppedIds = getAutoDroppedGradeIds();
 
   return (
-    <div 
+    <motion.div 
       ref={setNodeRef}
       style={style}
       className={cn(
-        "group relative bg-muted/30 rounded-lg p-3 md:p-4 border border-transparent hover:border-border/50 transition-all",
-        isDragging && "z-50"
+        "bg-background rounded-lg border border-border p-3 md:p-4 relative",
+        isDragging && "shadow-lg ring-2 ring-primary/20"
       )}
     >
-      {/* Header Row: Name & Weight */}
-      <div className="flex flex-wrap items-center gap-2 md:gap-4 mb-3">
-        
-        {/* Drag Handle */}
+      <div className="flex flex-col md:flex-row md:items-center gap-4">
         <div 
-          {...attributes} 
+          className="hidden md:flex cursor-grab active:cursor-grabbing touch-none p-1 -ml-2 text-muted-foreground/50 hover:text-muted-foreground"
+          {...attributes}
           {...listeners}
-          className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground hidden md:block touch-none"
         >
           <GripVertical size={16} />
         </div>
         
-        <div className="flex-1 w-full md:w-auto min-w-[120px] order-1 md:order-none">
+        <div className="flex items-center gap-2 flex-1">
           <Input
             value={category.name}
             onChange={(e) => onUpdate({ ...category, name: e.target.value })}
-            className="h-8 font-serif font-medium bg-transparent border-transparent hover:border-border focus:border-input px-2 -ml-2 text-lg w-full"
+            className="font-medium bg-transparent border-transparent hover:border-border focus:border-input w-full md:w-48"
             placeholder="Category Name"
             data-testid="input-category-name"
           />
         </div>
-
-        <div className="flex items-center gap-2 w-auto order-2 md:order-none ml-auto md:ml-0">
-          <Input
-            type="number"
-            value={category.weight}
-            onChange={(e) => onUpdate({ ...category, weight: parseFloat(e.target.value) || 0 })}
-            className="h-8 w-16 text-right font-mono text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-            data-testid="input-category-weight"
-          />
-          <span className="text-muted-foreground text-sm">%</span>
-        </div>
-
-        <div className="hidden md:block w-px h-6 bg-border mx-2" />
-
-        <div className="w-auto md:w-24 text-right order-3 md:order-none">
-          <div className="hidden md:block text-xs text-muted-foreground uppercase tracking-wider">Avg</div>
+        
+        <div className="flex items-center gap-2 md:gap-3">
+          <div className="flex items-center gap-1">
+            <Input
+              type="number"
+              value={category.weight}
+              onChange={(e) => onUpdate({ ...category, weight: Number(e.target.value) || 0 })}
+              className="w-16 text-center font-mono bg-transparent border-transparent hover:border-border focus:border-input"
+              min={0}
+              max={100}
+              data-testid="input-category-weight"
+            />
+            <span className="text-muted-foreground text-sm">%</span>
+          </div>
+          
           <div className={cn(
-            "font-mono font-medium text-sm md:text-base",
-            average >= 90 ? "text-green-600" : 
-            average >= 80 ? "text-primary" : 
-            average >= 70 ? "text-yellow-600" : "text-destructive"
+            "text-lg font-mono font-bold w-20 text-right px-2 py-1 rounded",
+            average >= 90 ? "text-emerald-600" :
+            average >= 80 ? "text-blue-600" :
+            average >= 70 ? "text-yellow-600" :
+            average >= 60 ? "text-orange-600" :
+            "text-destructive"
           )} data-testid="text-category-average">
             {average.toFixed(1)}%
           </div>
-        </div>
-
-        {/* Settings Button */}
-        <Popover open={showSettings} onOpenChange={setShowSettings}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "h-8 w-8 text-muted-foreground hover:text-foreground order-4 md:order-none",
-                hasDropSettings && "text-primary"
-              )}
-              data-testid="button-category-settings"
-            >
-              <Settings size={14} />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64" align="end">
-            <div className="space-y-4">
-              <h4 className="font-medium text-sm">Category Settings</h4>
-              
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="manual-exclusion" className="text-sm">
-                    Manual selection
-                  </Label>
-                  <Switch
-                    id="manual-exclusion"
-                    checked={useManualExclusion}
-                    onCheckedChange={(checked) => onUpdate({ 
-                      ...category, 
-                      useManualExclusion: checked,
-                      dropCount: checked ? 0 : category.dropCount
-                    })}
-                    data-testid="switch-manual-exclusion"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {useManualExclusion 
-                    ? "Click grades to exclude them from the average" 
-                    : "Automatically drop the lowest grades"}
-                </p>
-              </div>
-
-              {!useManualExclusion && (
+          
+          <Popover open={showSettings} onOpenChange={setShowSettings}>
+            <PopoverTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className={cn(
+                  "h-8 w-8 shrink-0",
+                  hasDropSettings && "text-primary"
+                )}
+                data-testid="button-category-settings"
+              >
+                <Settings size={14} />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64" align="end">
+              <div className="space-y-4">
+                <div className="font-medium text-sm">Category Settings</div>
+                
                 <div className="space-y-2">
-                  <Label htmlFor="drop-count" className="text-sm">
+                  <Label htmlFor="drop-count" className="text-xs text-muted-foreground">
                     Drop lowest grades
                   </Label>
                   <Input
                     id="drop-count"
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={dropCount === 0 ? "" : dropCount.toString()}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value) || 0;
-                      onUpdate({ ...category, dropCount: Math.max(0, val) });
-                    }}
-                    className="h-8 w-full"
-                    placeholder="0"
+                    type="number"
+                    value={dropCount}
+                    onChange={(e) => onUpdate({ 
+                      ...category, 
+                      dropCount: Math.max(0, Number(e.target.value) || 0),
+                      useManualExclusion: false,
+                    })}
+                    className="h-8"
+                    min={0}
+                    max={category.grades.length > 0 ? category.grades.length - 1 : 0}
                     data-testid="input-drop-count"
+                    disabled={useManualExclusion}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Automatically drops the lowest N grades from the average.
+                  </p>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="manual-mode" className="text-xs text-muted-foreground">
+                    Manual selection
+                  </Label>
+                  <Switch
+                    id="manual-mode"
+                    checked={useManualExclusion}
+                    onCheckedChange={(checked) => onUpdate({ 
+                      ...category, 
+                      useManualExclusion: checked,
+                      dropCount: checked ? 0 : dropCount,
+                    })}
+                    data-testid="switch-manual-exclusion"
                   />
                 </div>
-              )}
-            </div>
-          </PopoverContent>
-        </Popover>
-        
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onDelete}
-          className="h-8 w-8 text-muted-foreground hover:text-destructive opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity order-5 md:order-none"
-          data-testid="button-delete-category"
-        >
-          <Trash2 size={14} />
-        </Button>
-      </div>
-
-      {/* Drop indicator */}
-      {hasDropSettings && excludedCount > 0 && (
-        <div className="flex items-center gap-1 mb-2 pl-0 md:pl-8 text-xs text-muted-foreground">
-          <EyeOff size={12} />
-          <span>
-            {excludedCount} grade{excludedCount !== 1 ? 's' : ''} excluded
-          </span>
+                {useManualExclusion && (
+                  <p className="text-xs text-muted-foreground">
+                    Click the eye icon on any grade to exclude it.
+                  </p>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+          
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={onDelete}
+            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+            data-testid="button-delete-category"
+          >
+            <Trash2 size={14} />
+          </Button>
         </div>
-      )}
-
-      {/* Grades Area */}
-      <div className="pl-0 md:pl-8">
+      </div>
+      
+      <div className="mt-3 pt-3 border-t border-border/50">
         <div className="flex flex-wrap gap-2 items-center">
-          <AnimatePresence>
+          <AnimatePresence mode="popLayout">
             {category.grades.map((grade) => (
               <motion.div
                 key={grade.id}
                 layout
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.5 }}
-                className="relative"
+                exit={{ opacity: 0, scale: 0.8 }}
               >
                 <GradeInput
                   value={grade.value}
                   max={grade.max}
-                  onChange={(v, m) => updateGrade(grade.id, v, m)}
-                  onDelete={() => deleteGrade(grade.id)}
-                  excluded={useManualExclusion && grade.excluded}
+                  excluded={grade.excluded}
                   autoDropped={autoDroppedIds.has(grade.id)}
+                  onChange={(value, max) => updateGrade(grade.id, value, max)}
+                  onDelete={() => onDeleteGrade(grade.id)}
                   onToggleExclude={useManualExclusion ? () => toggleGradeExclusion(grade.id) : undefined}
                 />
               </motion.div>
@@ -282,16 +270,26 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
           </AnimatePresence>
           
           <Button
+            onClick={handleAddGrade}
             variant="outline"
-            size="sm"
-            onClick={addGrade}
-            className="h-9 w-9 rounded-full border-dashed border-2 p-0 text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-primary/5"
+            size="icon"
+            className="h-10 w-10 rounded-lg border-dashed shrink-0"
             data-testid="button-add-grade"
+            disabled={isAddingGrade}
           >
-            <Plus size={14} />
+            <Plus size={16} />
           </Button>
         </div>
+        
+        {hasDropSettings && excludedCount > 0 && (
+          <div className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
+            <span className="text-amber-600 dark:text-amber-400 font-medium">
+              {excludedCount} grade{excludedCount !== 1 ? 's' : ''} excluded
+            </span>
+            <span>from average</span>
+          </div>
+        )}
       </div>
-    </div>
+    </motion.div>
   );
 }
