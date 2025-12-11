@@ -79,9 +79,37 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
 
   const style = {
     transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
+    transition: transition || 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)',
+    opacity: isDragging ? 0.8 : 1,
+    zIndex: isDragging ? 50 : undefined,
   };
+
+  // Calculate which grades would be auto-dropped (lowest N by percentage)
+  const getAutoDroppedGradeIds = (): Set<string> => {
+    if (useManualExclusion || dropCount === 0 || category.grades.length === 0) {
+      return new Set();
+    }
+    
+    const gradesWithPercentage = category.grades.map(g => {
+      const max = g.max === 0 ? 100 : g.max;
+      return {
+        id: g.id,
+        percentage: (g.value / max) * 100,
+      };
+    });
+    
+    // Sort by percentage ascending (lowest first)
+    gradesWithPercentage.sort((a, b) => a.percentage - b.percentage);
+    
+    // Get the IDs of the lowest N grades
+    const droppedIds = new Set<string>();
+    for (let i = 0; i < Math.min(dropCount, gradesWithPercentage.length); i++) {
+      droppedIds.add(gradesWithPercentage[i].id);
+    }
+    return droppedIds;
+  };
+
+  const autoDroppedIds = getAutoDroppedGradeIds();
 
   return (
     <div 
@@ -246,6 +274,7 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
                   onChange={(v, m) => updateGrade(grade.id, v, m)}
                   onDelete={() => deleteGrade(grade.id)}
                   excluded={useManualExclusion && grade.excluded}
+                  autoDropped={autoDroppedIds.has(grade.id)}
                   onToggleExclude={useManualExclusion ? () => toggleGradeExclusion(grade.id) : undefined}
                 />
               </motion.div>

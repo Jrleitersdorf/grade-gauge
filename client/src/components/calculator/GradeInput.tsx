@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { EyeOff } from "lucide-react";
+import { EyeOff, TrendingDown } from "lucide-react";
 
 interface GradeInputProps {
   value: number;
@@ -9,6 +9,7 @@ interface GradeInputProps {
   onChange: (value: number, max: number) => void;
   onDelete?: () => void;
   excluded?: boolean;
+  autoDropped?: boolean;
   onToggleExclude?: () => void;
   className?: string;
 }
@@ -19,6 +20,7 @@ export function GradeInput({
   onChange, 
   onDelete, 
   excluded = false,
+  autoDropped = false,
   onToggleExclude,
   className 
 }: GradeInputProps) {
@@ -83,21 +85,34 @@ export function GradeInput({
         onKeyDown={handleKeyDown}
         className={cn(
           "h-9 text-center px-1 font-mono text-sm bg-background/50 hover:bg-background focus:bg-background transition-colors border-dashed focus:border-solid placeholder:text-muted-foreground/30",
-          excluded && "opacity-50 line-through bg-muted/30"
+          excluded && "opacity-50 line-through bg-muted/30",
+          autoDropped && "opacity-60 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50"
         )}
         placeholder="-"
         data-testid="input-grade-value"
       />
       
-      {/* Exclude toggle button (visible in manual mode) */}
+      {/* Status indicator: Only show ONE of these at a time */}
+      {/* Auto-dropped indicator (only when NOT in manual mode) */}
+      {autoDropped && !onToggleExclude && (
+        <div 
+          className="absolute -top-2 -left-2 w-5 h-5 rounded-full flex items-center justify-center bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 z-10"
+          title="This grade is being dropped (lowest)"
+          data-testid="indicator-auto-dropped"
+        >
+          <TrendingDown size={10} />
+        </div>
+      )}
+      
+      {/* Exclude toggle button (only in manual mode) */}
       {onToggleExclude && (
         <button
           onClick={handleClick}
           className={cn(
-            "absolute -top-2 -left-2 w-5 h-5 rounded-full flex items-center justify-center text-[10px] transition-all",
+            "absolute -top-2 -left-2 w-5 h-5 rounded-full flex items-center justify-center text-[10px] transition-all z-10",
             excluded 
-              ? "bg-primary text-primary-foreground opacity-100" 
-              : "bg-muted text-muted-foreground opacity-0 group-hover:opacity-100"
+              ? "bg-primary text-primary-foreground" 
+              : "bg-muted/70 text-muted-foreground hover:bg-muted"
           )}
           tabIndex={-1}
           title={excluded ? "Include in average" : "Exclude from average"}

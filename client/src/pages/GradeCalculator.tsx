@@ -170,6 +170,7 @@ export default function GradeCalculator() {
             name: cat.name,
             weight: cat.weight,
             dropCount: cat.dropCount || 0,
+            useManualExclusion: cat.useManualExclusion || false,
             orderIndex: i,
           }),
         });
@@ -183,6 +184,7 @@ export default function GradeCalculator() {
             name: cat.name,
             weight: cat.weight,
             dropCount: cat.dropCount || 0,
+            useManualExclusion: cat.useManualExclusion || false,
             orderIndex: i,
           }),
         });

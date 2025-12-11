@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, jsonb, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -17,6 +17,7 @@ export const categories = pgTable("categories", {
   name: text("name").notNull(),
   weight: integer("weight").notNull(),
   dropCount: integer("drop_count").default(0),
+  useManualExclusion: boolean("use_manual_exclusion").default(false),
   orderIndex: integer("order_index").notNull(), // For maintaining category order
 });
 
@@ -25,6 +26,7 @@ export const grades = pgTable("grades", {
   categoryId: varchar("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
   value: integer("value").notNull(),
   max: integer("max").notNull(),
+  excluded: boolean("excluded").default(false),
   orderIndex: integer("order_index").notNull(), // For maintaining grade order
 });
 
