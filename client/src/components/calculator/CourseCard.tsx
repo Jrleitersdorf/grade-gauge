@@ -10,6 +10,21 @@ import { CourseData, GradeCategoryData, DEFAULT_GRADE_SCALE } from "./types";
 import { calculateNormalizedGrade } from "@/lib/grade-math";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 
 interface CourseCardProps {
   course: CourseData;
@@ -20,6 +35,16 @@ interface CourseCardProps {
 export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: {
+      distance: 8,
+    },
+  });
+  const keyboardSensor = useSensor(KeyboardSensor, {
+    coordinateGetter: sortableKeyboardCoordinates,
+  });
+  const sensors = useSensors(pointerSensor, keyboardSensor);
 
   // Ensure gradeScale exists (for backward compatibility if needed)
   const gradeScale = course.gradeScale || DEFAULT_GRADE_SCALE;
@@ -48,6 +73,18 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
   const deleteCategory = (index: number) => {
     const newCategories = course.categories.filter((_, i) => i !== index);
     onUpdate({ ...course, categories: newCategories });
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const oldIndex = course.categories.findIndex((cat) => cat.id === active.id);
+      const newIndex = course.categories.findIndex((cat) => cat.id === over.id);
+
+      const newCategories = arrayMove(course.categories, oldIndex, newIndex);
+      onUpdate({ ...course, categories: newCategories });
+    }
   };
 
   const getLetterGrade = (score: number) => {
@@ -110,12 +147,13 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
               onChange={(e) => onUpdate({ ...course, name: e.target.value })}
               className="text-xl md:text-2xl font-serif font-bold bg-transparent border-transparent hover:border-border focus:border-input px-2 -ml-2 w-full max-w-md h-auto py-1"
               placeholder="Course Name"
+              data-testid="input-course-name"
             />
             
             <div className="flex items-center justify-between md:justify-end gap-4 md:text-right border-t md:border-t-0 border-border/50 pt-2 md:pt-0">
                <div className="md:hidden text-sm font-medium text-muted-foreground">Current Grade</div>
                <div className="text-right">
-                 <div className={cn("text-3xl md:text-4xl font-mono font-bold tracking-tight", getGradeColor(currentLetter))}>
+                 <div className={cn("text-3xl md:text-4xl font-mono font-bold tracking-tight", getGradeColor(currentLetter))} data-testid="text-course-grade">
                   {normalizedGrade.toFixed(1)}%
                  </div>
                  <div className="text-sm font-medium text-muted-foreground flex items-center justify-end gap-1">
@@ -148,6 +186,7 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
                  size="icon" 
                  className="h-8 w-8 shrink-0" 
                  onClick={() => setShowSettings(true)}
+                 data-testid="button-course-settings"
                >
                  <Settings2 size={16} />
                </Button>
@@ -167,6 +206,7 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
           size="icon"
           onClick={() => setIsExpanded(!isExpanded)}
           className="mt-1 hidden md:flex"
+          data-testid="button-toggle-course"
         >
           {isExpanded ? <ChevronUp /> : <ChevronDown />}
         </Button>
@@ -182,21 +222,32 @@ export function CourseCard({ course, onUpdate, onDelete }: CourseCardProps) {
             className="border-t border-border bg-muted/10"
           >
             <div className="p-4 md:p-6 space-y-4">
-              {course.categories.map((cat, index) => (
-                <CategoryRow
-                  key={cat.id}
-                  category={cat}
-                  onUpdate={(updated) => updateCategory(index, updated)}
-                  onDelete={() => deleteCategory(index)}
-                />
-              ))}
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={course.categories.map((cat) => cat.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {course.categories.map((cat, index) => (
+                    <CategoryRow
+                      key={cat.id}
+                      category={cat}
+                      onUpdate={(updated) => updateCategory(index, updated)}
+                      onDelete={() => deleteCategory(index)}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
 
               <div className="pt-4 flex flex-col-reverse md:flex-row justify-between items-center gap-4">
-                 <Button onClick={onDelete} variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10 w-full md:w-auto">
+                 <Button onClick={onDelete} variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10 w-full md:w-auto" data-testid="button-delete-course">
                     Delete Course
                  </Button>
 
-                 <Button onClick={addCategory} variant="outline" className="gap-2 border-dashed w-full md:w-auto">
+                 <Button onClick={addCategory} variant="outline" className="gap-2 border-dashed w-full md:w-auto" data-testid="button-add-category">
                     <Plus size={16} />
                     Add Grading Category
                  </Button>

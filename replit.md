@@ -18,11 +18,11 @@ Preferred communication style: Simple, everyday language.
 - **Animations**: Framer Motion for smooth UI transitions
 - **Theming**: Native dark mode support via CSS custom properties
 
-### Backend Architecture (Available but not actively used)
+### Backend Architecture
 - **Framework**: Express.js with TypeScript
 - **API Design**: RESTful endpoints under `/api` prefix
 - **Database ORM**: Drizzle ORM with PostgreSQL
-- **Note**: Backend routes exist but frontend uses client-side state for smooth typing experience
+- **Data Flow**: Frontend uses local state for responsive UI, with debounced auto-save (800ms) to persist changes to the database. After saving, the app refreshes data from server to sync IDs for newly created items.
 
 ### Data Model
 Three core entities with cascading relationships:

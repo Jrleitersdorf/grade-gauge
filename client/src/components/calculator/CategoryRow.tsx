@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, Trash2, Settings, EyeOff } from "lucide-react";
+import { Plus, Trash2, Settings, EyeOff, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GradeInput } from "./GradeInput";
@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface CategoryRowProps {
   category: GradeCategoryData;
@@ -23,6 +25,15 @@ interface CategoryRowProps {
 
 export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) {
   const [showSettings, setShowSettings] = useState(false);
+  
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: category.id });
   
   const average = calculateCategoryAverage(
     category.grades, 
@@ -66,16 +77,32 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
     ? category.grades.filter(g => g.excluded).length 
     : dropCount;
 
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
   return (
-    <motion.div 
-      layout
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      className="group relative bg-muted/30 rounded-lg p-3 md:p-4 border border-transparent hover:border-border/50 transition-all"
+    <div 
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        "group relative bg-muted/30 rounded-lg p-3 md:p-4 border border-transparent hover:border-border/50 transition-all",
+        isDragging && "z-50"
+      )}
     >
       {/* Header Row: Name & Weight */}
       <div className="flex flex-wrap items-center gap-2 md:gap-4 mb-3">
+        
+        {/* Drag Handle */}
+        <div 
+          {...attributes} 
+          {...listeners}
+          className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground hidden md:block touch-none"
+        >
+          <GripVertical size={16} />
+        </div>
         
         <div className="flex-1 w-full md:w-auto min-w-[120px] order-1 md:order-none">
           <Input
@@ -236,6 +263,6 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
           </Button>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
