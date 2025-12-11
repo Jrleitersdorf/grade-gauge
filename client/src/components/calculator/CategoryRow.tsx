@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, Trash2, GripVertical, Settings, EyeOff } from "lucide-react";
+import { Plus, Trash2, Settings, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GradeInput } from "./GradeInput";
@@ -76,9 +76,6 @@ export function CategoryRow({ category, onUpdate, onDelete }: CategoryRowProps) 
     >
       {/* Header Row: Name & Weight */}
       <div className="flex flex-wrap items-center gap-2 md:gap-4 mb-3">
-        <div className="cursor-grab text-muted-foreground/50 hover:text-muted-foreground hidden md:block">
-          <GripVertical size={16} />
-        </div>
         
         <div className="flex-1 w-full md:w-auto min-w-[120px] order-1 md:order-none">
           <Input
