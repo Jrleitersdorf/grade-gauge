@@ -36,6 +36,15 @@ Three core entities with cascading relationships:
 - Drop lowest N grades or manual grade exclusion
 - Target grade calculator to determine required scores for desired letter grades
 
+### Visual Indicators for Dropped Grades
+- **Auto-dropped grades** (Drop Lowest N): Amber/yellow background with TrendingDown icon
+- **Manually excluded grades**: Reduced opacity (50%), line-through text, EyeOff toggle button
+- Categories can toggle between auto-drop and manual exclusion modes via settings
+
+### Drag-and-Drop
+- Categories support drag-and-drop reordering using @dnd-kit library
+- Custom cubic-bezier easing (0.25, 0.8, 0.25, 1) for smooth 200ms transitions
+
 ### Build System
 - **Development**: Vite dev server with Express middleware integration
 - **Production**: esbuild for server bundling, Vite for client build
