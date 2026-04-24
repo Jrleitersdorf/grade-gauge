@@ -1,5 +1,15 @@
 # Grade Gauge
 
+Current version: **0.1.0** — see [CHANGELOG.md](CHANGELOG.md).
+
+Related docs:
+- [CHANGELOG.md](CHANGELOG.md) — versioned history (Keep a Changelog + SemVer).
+- [ROADMAP.md](ROADMAP.md) — Now / Next / Later + deferred ideas.
+- [TECH_DEBT.md](TECH_DEBT.md) — known debt, severity-tagged.
+- [docs/decisions/](docs/decisions/README.md) — lightweight ADRs (one decision per file).
+
+---
+
 Student-focused grade tracking web app. Track academic performance across multiple courses with weighted categories, drop-lowest logic, custom letter-grade scales, and target-grade calculations. Single user, no auth.
 
 ## Tech stack
