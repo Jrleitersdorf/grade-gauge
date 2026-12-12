@@ -33,7 +33,9 @@ export const grades = pgTable("grades", {
 });
 
 // Insert schemas (for validation)
-export const insertCourseSchema = createInsertSchema(courses).omit({ id: true });
+// drizzle-zod types a jsonb column as unknown, so the grade scale shape is spelled out here.
+export const gradeScaleSchema = z.array(z.object({ grade: z.string(), min: z.number() }));
+export const insertCourseSchema = createInsertSchema(courses, { gradeScale: gradeScaleSchema }).omit({ id: true });
 export const insertCategorySchema = createInsertSchema(categories).omit({ id: true });
 export const insertGradeSchema = createInsertSchema(grades).omit({ id: true });
 
