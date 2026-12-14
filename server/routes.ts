@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import { type Server } from "http";
 import { storage } from "./storage";
 import { 
   insertCourseSchema, 
@@ -17,7 +17,7 @@ export async function registerRoutes(
     try {
       const courses = await storage.getAllCourses();
       res.json(courses);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to fetch courses" });
     }
   });
@@ -29,7 +29,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Course not found" });
       }
       res.json(course);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to fetch course" });
     }
   });
@@ -54,7 +54,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Course not found" });
       }
       res.json(course);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to update course" });
     }
   });
@@ -66,7 +66,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Course not found" });
       }
       res.status(204).send();
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to delete course" });
     }
   });
@@ -92,7 +92,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Category not found" });
       }
       res.json(category);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to update category" });
     }
   });
@@ -104,7 +104,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Category not found" });
       }
       res.status(204).send();
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to delete category" });
     }
   });
@@ -130,7 +130,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Grade not found" });
       }
       res.json(grade);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to update grade" });
     }
   });
@@ -142,7 +142,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Grade not found" });
       }
       res.status(204).send();
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to delete grade" });
     }
   });
@@ -150,7 +150,7 @@ export async function registerRoutes(
   // Bulk update route for efficient course updates
   app.put("/api/courses/:id/full", async (req, res) => {
     try {
-      const { course: courseData, categories: categoriesData } = req.body;
+      const { course: courseData } = req.body;
       
       // Update course
       await storage.updateCourse(req.params.id, courseData);
@@ -159,7 +159,7 @@ export async function registerRoutes(
       // This is a simplified version - in production you'd want more sophisticated sync logic
       const fullCourse = await storage.getFullCourse(req.params.id);
       res.json(fullCourse);
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: "Failed to update course" });
     }
   });

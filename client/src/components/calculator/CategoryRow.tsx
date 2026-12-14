@@ -45,7 +45,6 @@ export function CategoryRow({
     listeners,
     setNodeRef,
     transform,
-    transition,
     isDragging,
   } = useSortable({ id: category.id });
   

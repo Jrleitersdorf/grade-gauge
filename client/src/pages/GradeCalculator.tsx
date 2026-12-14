@@ -3,6 +3,7 @@ import { Plus, Loader2 } from "lucide-react";
 import { CourseCard } from "@/components/calculator/CourseCard";
 import { CourseData, GradeCategoryData, GradeItem, DEFAULT_GRADE_SCALE } from "@/components/calculator/types";
 import { calculateNormalizedGrade } from "@/lib/grade-math";
+import type { Course, FullCourseData } from "@shared/schema";
 
 const API_BASE = "/api";
 
@@ -23,18 +24,18 @@ export default function GradeCalculator() {
       setIsLoading(true);
       const res = await fetch(`${API_BASE}/courses`);
       if (!res.ok) throw new Error("Failed to load courses");
-      const courseList = await res.json();
+      const courseList: Course[] = await res.json();
       
       const fullCourses = await Promise.all(
-        courseList.map(async (c: any) => {
+        courseList.map(async (c: Course) => {
           const detailRes = await fetch(`${API_BASE}/courses/${c.id}`);
           if (!detailRes.ok) return null;
-          const detail = await detailRes.json();
+          const detail: FullCourseData = await detailRes.json();
           return transformCourseData(detail);
         })
       );
       
-      setCourses(fullCourses.filter(Boolean));
+      setCourses(fullCourses.filter((c): c is CourseData => c !== null));
       setError(null);
     } catch (err) {
       console.error("Load error:", err);
@@ -44,22 +45,22 @@ export default function GradeCalculator() {
     }
   };
 
-  const transformCourseData = (detail: any): CourseData => ({
+  const transformCourseData = (detail: FullCourseData): CourseData => ({
     id: detail.id,
     name: detail.name,
     gradeScale: detail.gradeScale || DEFAULT_GRADE_SCALE,
     allowLetterGrades: detail.allowLetterGrades !== false,
     categories: (detail.categories || [])
-      .sort((a: any, b: any) => (a.orderIndex || 0) - (b.orderIndex || 0))
-      .map((cat: any) => ({
+      .sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0))
+      .map((cat) => ({
         id: cat.id,
         name: cat.name,
         weight: cat.weight,
         dropCount: cat.dropCount || 0,
         useManualExclusion: cat.useManualExclusion || false,
         grades: (cat.grades || [])
-          .sort((a: any, b: any) => (a.orderIndex || 0) - (b.orderIndex || 0))
-          .map((g: any) => ({
+          .sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0))
+          .map((g) => ({
             id: g.id,
             value: g.value,
             max: g.max,
@@ -85,8 +86,7 @@ export default function GradeCalculator() {
       
       setIsSaving(true);
       try {
-        const entries = Array.from(toSave.entries());
-        for (const [id, courseData] of entries) {
+        for (const courseData of Array.from(toSave.values())) {
           await saveExistingCourseValues(courseData);
         }
         setError(null);

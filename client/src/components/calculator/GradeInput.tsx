@@ -103,7 +103,7 @@ export function GradeInput({
 
     // Parse numeric input
     const parts = inputValue.split("/");
-    let newValue = parseFloat(parts[0]);
+    const newValue = parseFloat(parts[0]);
     let newMax = parts.length > 1 ? parseFloat(parts[1]) : (max === 0 ? 100 : max);
 
     if (isNaN(newValue)) {
