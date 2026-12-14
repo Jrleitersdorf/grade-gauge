@@ -16,7 +16,7 @@ interface TargetGradeCalculatorProps {
   gradeScale: GradeThreshold[];
 }
 
-export function TargetGradeCalculator({ categories, gradeScale }: TargetGradeCalculatorProps) {
+export function TargetGradeCalculator({ categories }: TargetGradeCalculatorProps) {
   const [targetPercent, setTargetPercent] = useState<number>(90);
   
   const { requiredScore, remainingWeight, isImpossible, isAchieved } = calculateRequiredScore(

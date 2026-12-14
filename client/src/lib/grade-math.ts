@@ -1,4 +1,4 @@
-import { GradeCategoryData, GradeItem, GradeThreshold } from "../components/calculator/types";
+import { GradeCategoryData, GradeItem } from "../components/calculator/types";
 
 // --- Pure Math Functions ---
 
