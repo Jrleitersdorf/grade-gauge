@@ -5,14 +5,11 @@ import { rm, readFile } from "fs/promises";
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
 const allowlist = [
-  "date-fns",
   "drizzle-orm",
   "drizzle-zod",
   "express",
   "pg",
-  "ws",
   "zod",
-  "zod-validation-error",
 ];
 
 async function buildAll() {
