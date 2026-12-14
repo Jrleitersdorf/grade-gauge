@@ -147,22 +147,5 @@ export async function registerRoutes(
     }
   });
 
-  // Bulk update route for efficient course updates
-  app.put("/api/courses/:id/full", async (req, res) => {
-    try {
-      const { course: courseData } = req.body;
-      
-      // Update course
-      await storage.updateCourse(req.params.id, courseData);
-      
-      // Handle categories and grades
-      // This is a simplified version - in production you'd want more sophisticated sync logic
-      const fullCourse = await storage.getFullCourse(req.params.id);
-      res.json(fullCourse);
-    } catch {
-      res.status(500).json({ error: "Failed to update course" });
-    }
-  });
-
   return httpServer;
 }
