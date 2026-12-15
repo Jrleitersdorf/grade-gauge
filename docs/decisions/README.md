@@ -16,10 +16,10 @@ probably isn't one decision.
 
 ## Index
 
-| #    | Title                                                                                              | Status   |
-|------|----------------------------------------------------------------------------------------------------|----------|
-| 0001 | [Migrate off Replit onto plain Claude Code](0001-migrate-off-replit.md)                            | Accepted |
+| #    | Title                                                                                                      | Status   |
+| ---- | ---------------------------------------------------------------------------------------------------------- | -------- |
+| 0001 | [Migrate off Replit onto plain Claude Code](0001-migrate-off-replit.md)                                    | Accepted |
 | 0002 | [Target-grade calculator is a percentage slider, not letter-grade](0002-target-grade-percentage-slider.md) | Accepted |
-| 0003 | [Store `displayValue` alongside the numeric grade value](0003-display-value-alongside-numeric.md) | Accepted |
-| 0004 | [Debounced auto-save instead of an explicit Save button](0004-debounced-auto-save.md)             | Accepted |
-| 0005 | [Remove the AI screenshot-to-grades import](0005-remove-ai-screenshot-import.md)                  | Accepted |
+| 0003 | [Store `displayValue` alongside the numeric grade value](0003-display-value-alongside-numeric.md)          | Accepted |
+| 0004 | [Debounced auto-save instead of an explicit Save button](0004-debounced-auto-save.md)                      | Accepted |
+| 0005 | [Remove the AI screenshot-to-grades import](0005-remove-ai-screenshot-import.md)                           | Accepted |

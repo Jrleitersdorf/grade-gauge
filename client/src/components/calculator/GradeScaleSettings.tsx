@@ -29,7 +29,11 @@ export function GradeScaleSettings({
   allowLetterGrades = true,
   onAllowLetterGradesChange,
 }: GradeScaleSettingsProps) {
-  const handleChange = (index: number, field: keyof GradeThreshold, value: string | number) => {
+  const handleChange = (
+    index: number,
+    field: keyof GradeThreshold,
+    value: string | number,
+  ) => {
     const newScale = [...scale];
     newScale[index] = { ...newScale[index], [field]: value };
     // Sort by min value descending to keep logic working
@@ -45,9 +49,11 @@ export function GradeScaleSettings({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">Grade Thresholds</DialogTitle>
+          <DialogTitle className="font-serif text-2xl">
+            Grade Thresholds
+          </DialogTitle>
         </DialogHeader>
-        
+
         <div className="space-y-4 py-4">
           {/* Toggle for letter grade input */}
           {onAllowLetterGradesChange && (
@@ -68,12 +74,12 @@ export function GradeScaleSettings({
               />
             </div>
           )}
-          
+
           <div className="flex items-center justify-between text-sm text-muted-foreground pb-2 border-b">
             <span>Letter Grade</span>
             <span>Minimum %</span>
           </div>
-          
+
           <div className="space-y-2">
             {scale.map((threshold, index) => (
               <div key={index} className="flex items-center gap-4">
@@ -87,7 +93,13 @@ export function GradeScaleSettings({
                   <Input
                     type="number"
                     value={threshold.min}
-                    onChange={(e) => handleChange(index, "min", parseFloat(e.target.value) || 0)}
+                    onChange={(e) =>
+                      handleChange(
+                        index,
+                        "min",
+                        parseFloat(e.target.value) || 0,
+                      )
+                    }
                     className="flex-1 font-mono"
                   />
                   <span className="text-muted-foreground text-sm">%</span>
@@ -96,9 +108,9 @@ export function GradeScaleSettings({
             ))}
           </div>
 
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             onClick={resetToDefault}
             className="w-full mt-4 gap-2"
           >

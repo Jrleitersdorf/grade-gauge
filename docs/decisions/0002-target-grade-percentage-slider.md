@@ -23,7 +23,7 @@ score on remaining weight.
 
 Letter-grade thresholds are still stored on the course — they're used
 for display/coloring and for translating typed letter grades into
-numeric values for math (see [ADR 0003](0003-display-value-alongside-numeric.md)). They are *not* the
+numeric values for math (see [ADR 0003](0003-display-value-alongside-numeric.md)). They are _not_ the
 interface to the target calculator.
 
 ## Consequences

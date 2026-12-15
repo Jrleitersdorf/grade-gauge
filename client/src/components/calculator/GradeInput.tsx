@@ -19,19 +19,19 @@ interface GradeInputProps {
   className?: string;
 }
 
-export function GradeInput({ 
-  value, 
-  max, 
+export function GradeInput({
+  value,
+  max,
   displayValue,
-  onChange, 
-  onDelete, 
+  onChange,
+  onDelete,
   excluded = false,
   autoDropped = false,
   onToggleExclude,
   autoFocus = false,
   gradeScale = DEFAULT_GRADE_SCALE,
   allowLetterGrades = true,
-  className 
+  className,
 }: GradeInputProps) {
   const [inputValue, setInputValue] = useState("");
   const [hasError, setHasError] = useState(false);
@@ -56,9 +56,13 @@ export function GradeInput({
     }
   }, [autoFocus]);
 
-  const parseLetterGrade = (input: string): { value: number; letter: string } | null => {
+  const parseLetterGrade = (
+    input: string,
+  ): { value: number; letter: string } | null => {
     const upperInput = input.toUpperCase().trim();
-    const threshold = gradeScale.find(t => t.grade.toUpperCase() === upperInput);
+    const threshold = gradeScale.find(
+      (t) => t.grade.toUpperCase() === upperInput,
+    );
     if (threshold) {
       return { value: threshold.min, letter: threshold.grade };
     }
@@ -73,7 +77,7 @@ export function GradeInput({
 
   const handleBlur = () => {
     setHasError(false);
-    
+
     if (inputValue.trim() === "") {
       onChange(null, max === 0 ? 100 : max, undefined);
       setInputValue("");
@@ -87,7 +91,7 @@ export function GradeInput({
         setHasError(true);
         return;
       }
-      
+
       const letterGradeResult = parseLetterGrade(inputValue);
       if (letterGradeResult !== null) {
         // Store the letter as displayValue, numeric value for calculations
@@ -104,7 +108,8 @@ export function GradeInput({
     // Parse numeric input
     const parts = inputValue.split("/");
     const newValue = parseFloat(parts[0]);
-    let newMax = parts.length > 1 ? parseFloat(parts[1]) : (max === 0 ? 100 : max);
+    let newMax =
+      parts.length > 1 ? parseFloat(parts[1]) : max === 0 ? 100 : max;
 
     if (isNaN(newValue)) {
       onChange(null, newMax, undefined);
@@ -114,7 +119,8 @@ export function GradeInput({
     if (isNaN(newMax) || newMax === 0) newMax = 100;
 
     // For numeric values, store the display format if it's a decimal or fraction
-    const displayStr = newMax === 100 ? newValue.toString() : `${newValue}/${newMax}`;
+    const displayStr =
+      newMax === 100 ? newValue.toString() : `${newValue}/${newMax}`;
     onChange(newValue, newMax, displayStr);
     setInputValue(displayStr);
   };
@@ -145,16 +151,18 @@ export function GradeInput({
         className={cn(
           "h-9 text-center px-1 font-mono text-sm bg-background/50 hover:bg-background focus:bg-background transition-colors border-dashed focus:border-solid placeholder:text-muted-foreground/30",
           excluded && "opacity-50 line-through bg-muted/30",
-          autoDropped && "opacity-60 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50",
-          hasError && "border-destructive border-solid bg-destructive/10 text-destructive"
+          autoDropped &&
+            "opacity-60 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50",
+          hasError &&
+            "border-destructive border-solid bg-destructive/10 text-destructive",
         )}
         placeholder="-"
         data-testid="input-grade-value"
       />
-      
+
       {/* Auto-dropped indicator (only when NOT in manual mode) */}
       {autoDropped && !onToggleExclude && (
-        <div 
+        <div
           className="absolute -top-2 -left-2 w-5 h-5 rounded-full flex items-center justify-center bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 z-10"
           title="This grade is being dropped (lowest)"
           data-testid="indicator-auto-dropped"
@@ -162,16 +170,16 @@ export function GradeInput({
           <TrendingDown size={10} />
         </div>
       )}
-      
+
       {/* Exclude toggle button (only in manual mode) */}
       {onToggleExclude && (
         <button
           onClick={handleClick}
           className={cn(
             "absolute -top-2 -left-2 w-5 h-5 rounded-full flex items-center justify-center text-[10px] transition-all z-10",
-            excluded 
-              ? "bg-primary text-primary-foreground" 
-              : "bg-muted/70 text-muted-foreground hover:bg-muted"
+            excluded
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted/70 text-muted-foreground hover:bg-muted",
           )}
           tabIndex={-1}
           title={excluded ? "Include in average" : "Exclude from average"}
@@ -180,7 +188,7 @@ export function GradeInput({
           <EyeOff size={10} />
         </button>
       )}
-      
+
       {/* Delete button */}
       {onDelete && (
         <button

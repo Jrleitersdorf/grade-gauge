@@ -3,6 +3,7 @@
 Current version: **0.1.0** — see [CHANGELOG.md](CHANGELOG.md).
 
 Related docs:
+
 - [CHANGELOG.md](CHANGELOG.md) — versioned history (Keep a Changelog + SemVer).
 - [ROADMAP.md](ROADMAP.md) — Now / Next / Later + deferred ideas.
 - [TECH_DEBT.md](TECH_DEBT.md) — known debt, severity-tagged.
@@ -38,11 +39,11 @@ script/     build.ts (esbuild server + vite client)
 
 Three tables, cascading deletes:
 
-| Table        | Key columns                                                                 |
-|--------------|-----------------------------------------------------------------------------|
-| `courses`    | id, name, gradeScale (jsonb: `[{grade, min}]`), allowLetterGrades           |
-| `categories` | id, courseId, name, weight, dropCount, useManualExclusion, orderIndex      |
-| `grades`     | id, categoryId, value, max, displayValue, excluded, orderIndex             |
+| Table        | Key columns                                                           |
+| ------------ | --------------------------------------------------------------------- |
+| `courses`    | id, name, gradeScale (jsonb: `[{grade, min}]`), allowLetterGrades     |
+| `categories` | id, courseId, name, weight, dropCount, useManualExclusion, orderIndex |
+| `grades`     | id, categoryId, value, max, displayValue, excluded, orderIndex        |
 
 ## Data flow
 
@@ -89,6 +90,7 @@ Optional: set `PUBLIC_URL=https://your-domain` to have `vite-plugin-meta-images`
 ## Grade calculation
 
 Pure math in `client/src/lib/grade-math.ts`:
+
 - Weighted category averages with normalization
 - Drop lowest N grades (auto) or manual exclusion (per category toggle)
 - Target grade calculator — required future scores for a desired letter grade
