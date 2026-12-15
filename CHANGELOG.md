@@ -16,16 +16,19 @@ up Replit-specific plugins and unused dependencies, and set up repo
 conventions (changelog, roadmap, tech-debt, ADRs).
 
 ### Added
+
 - `CLAUDE.md` describing stack, layout, data model, and run instructions.
 - `CHANGELOG.md`, `ROADMAP.md`, `TECH_DEBT.md`, and `docs/decisions/` (ADRs).
 - GitHub remote: https://github.com/Jrleitersdorf/grade-gauge.
 - Generic `PUBLIC_URL`-based OpenGraph image rewriting in `vite-plugin-meta-images.ts`.
 
 ### Changed
+
 - `package.json` name `rest-express` → `grade-gauge`, version → `0.1.0`.
 - `script/build.ts` bundling allowlist trimmed to actually-used server deps.
 
 ### Removed
+
 - Replit config: `.replit`, `replit.md`, `generated-icon.png`.
 - Dev dependencies: `@replit/vite-plugin-cartographer`, `@replit/vite-plugin-dev-banner`, `@replit/vite-plugin-runtime-error-modal`.
 - Unused runtime deps: `passport`, `passport-local`, `express-session`, `connect-pg-simple`, `memorystore`, `openai` (plus their `@types/*`).

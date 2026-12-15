@@ -1,16 +1,16 @@
 import type { Express } from "express";
 import { type Server } from "http";
 import { storage } from "./storage";
-import { 
-  insertCourseSchema, 
-  insertCategorySchema, 
-  insertGradeSchema 
+import {
+  insertCourseSchema,
+  insertCategorySchema,
+  insertGradeSchema,
 } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
-  app: Express
+  app: Express,
 ): Promise<Server> {
   // Course routes
   app.get("/api/courses", async (req, res) => {

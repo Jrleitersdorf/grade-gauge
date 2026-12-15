@@ -1,7 +1,7 @@
 # Tech Debt
 
 Known issues, rough edges, and "good enough for now" shortcuts. Each item
-should say what the problem is, *why* it matters (or why it's low-priority),
+should say what the problem is, _why_ it matters (or why it's low-priority),
 and a rough fix direction. Tick items off or move them to [CHANGELOG.md](CHANGELOG.md) when
 addressed.
 
@@ -17,7 +17,7 @@ Severity: **🔴 high** (blocks reliability/correctness) · **🟡 medium** (fix
 ## Architecture
 
 - 🟡 **`script/build.ts` allowlist is a hand-maintained list of server-side deps.** It silently filters out anything it doesn't recognize, which means adding a new runtime server dep without updating the allowlist will produce a broken build. Either generate from `package.json` by marking server-only deps, or inline the whole server into the bundle.
-- 🟡 **Shared Zod schemas live in `shared/` but client and server import them through separate paths.** Low risk today, but any schema drift is silent. Keep shared types *only* in `shared/` — don't redefine in `client` or `server`.
+- 🟡 **Shared Zod schemas live in `shared/` but client and server import them through separate paths.** Low risk today, but any schema drift is silent. Keep shared types _only_ in `shared/` — don't redefine in `client` or `server`.
 - 🟢 **`/not-found` route** exists with no real entry point. Either remove or add a clear 404 for unknown paths.
 
 ## UX

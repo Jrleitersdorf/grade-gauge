@@ -1,6 +1,6 @@
-import type { Plugin } from 'vite';
-import fs from 'fs';
-import path from 'path';
+import type { Plugin } from "vite";
+import fs from "fs";
+import path from "path";
 
 /**
  * Vite plugin that updates og:image and twitter:image meta tags
@@ -9,25 +9,25 @@ import path from 'path';
  */
 export function metaImagesPlugin(): Plugin {
   return {
-    name: 'vite-plugin-meta-images',
+    name: "vite-plugin-meta-images",
     transformIndexHtml(html) {
       const baseUrl = process.env.PUBLIC_URL;
       if (!baseUrl) {
         return html;
       }
 
-      const publicDir = path.resolve(process.cwd(), 'client', 'public');
+      const publicDir = path.resolve(process.cwd(), "client", "public");
       const candidates: Array<[string, string]> = [
-        ['opengraph.png', 'png'],
-        ['opengraph.jpg', 'jpg'],
-        ['opengraph.jpeg', 'jpeg'],
+        ["opengraph.png", "png"],
+        ["opengraph.jpg", "jpg"],
+        ["opengraph.jpeg", "jpeg"],
       ];
       const found = candidates.find(([file]) =>
         fs.existsSync(path.join(publicDir, file)),
       );
       if (!found) return html;
 
-      const imageUrl = `${baseUrl.replace(/\/$/, '')}/opengraph.${found[1]}`;
+      const imageUrl = `${baseUrl.replace(/\/$/, "")}/opengraph.${found[1]}`;
 
       html = html.replace(
         /<meta\s+property="og:image"\s+content="[^"]*"\s*\/>/g,

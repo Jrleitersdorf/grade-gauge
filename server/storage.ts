@@ -1,8 +1,8 @@
 import { db } from "./db";
 import { eq, asc } from "drizzle-orm";
-import { 
-  courses, 
-  categories, 
+import {
+  courses,
+  categories,
   grades,
   type Course,
   type Category,
@@ -10,7 +10,7 @@ import {
   type InsertCourse,
   type InsertCategory,
   type InsertGrade,
-  type FullCourseData
+  type FullCourseData,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -19,17 +19,26 @@ export interface IStorage {
   getCourse(id: string): Promise<Course | undefined>;
   getFullCourse(id: string): Promise<FullCourseData | undefined>;
   createCourse(course: InsertCourse): Promise<Course>;
-  updateCourse(id: string, course: Partial<InsertCourse>): Promise<Course | undefined>;
+  updateCourse(
+    id: string,
+    course: Partial<InsertCourse>,
+  ): Promise<Course | undefined>;
   deleteCourse(id: string): Promise<boolean>;
-  
+
   // Category operations
   createCategory(category: InsertCategory): Promise<Category>;
-  updateCategory(id: string, category: Partial<InsertCategory>): Promise<Category | undefined>;
+  updateCategory(
+    id: string,
+    category: Partial<InsertCategory>,
+  ): Promise<Category | undefined>;
   deleteCategory(id: string): Promise<boolean>;
-  
+
   // Grade operations
   createGrade(grade: InsertGrade): Promise<Grade>;
-  updateGrade(id: string, grade: Partial<InsertGrade>): Promise<Grade | undefined>;
+  updateGrade(
+    id: string,
+    grade: Partial<InsertGrade>,
+  ): Promise<Grade | undefined>;
   deleteGrade(id: string): Promise<boolean>;
 }
 
@@ -66,7 +75,7 @@ export class PostgresStorage implements IStorage {
           ...category,
           grades: categoryGrades,
         };
-      })
+      }),
     );
 
     return {
@@ -80,7 +89,10 @@ export class PostgresStorage implements IStorage {
     return result[0];
   }
 
-  async updateCourse(id: string, courseData: Partial<InsertCourse>): Promise<Course | undefined> {
+  async updateCourse(
+    id: string,
+    courseData: Partial<InsertCourse>,
+  ): Promise<Course | undefined> {
     const result = await db
       .update(courses)
       .set(courseData)
@@ -90,7 +102,10 @@ export class PostgresStorage implements IStorage {
   }
 
   async deleteCourse(id: string): Promise<boolean> {
-    const result = await db.delete(courses).where(eq(courses.id, id)).returning();
+    const result = await db
+      .delete(courses)
+      .where(eq(courses.id, id))
+      .returning();
     return result.length > 0;
   }
 
@@ -100,7 +115,10 @@ export class PostgresStorage implements IStorage {
     return result[0];
   }
 
-  async updateCategory(id: string, categoryData: Partial<InsertCategory>): Promise<Category | undefined> {
+  async updateCategory(
+    id: string,
+    categoryData: Partial<InsertCategory>,
+  ): Promise<Category | undefined> {
     const result = await db
       .update(categories)
       .set(categoryData)
@@ -110,7 +128,10 @@ export class PostgresStorage implements IStorage {
   }
 
   async deleteCategory(id: string): Promise<boolean> {
-    const result = await db.delete(categories).where(eq(categories.id, id)).returning();
+    const result = await db
+      .delete(categories)
+      .where(eq(categories.id, id))
+      .returning();
     return result.length > 0;
   }
 
@@ -120,7 +141,10 @@ export class PostgresStorage implements IStorage {
     return result[0];
   }
 
-  async updateGrade(id: string, gradeData: Partial<InsertGrade>): Promise<Grade | undefined> {
+  async updateGrade(
+    id: string,
+    gradeData: Partial<InsertGrade>,
+  ): Promise<Grade | undefined> {
     const result = await db
       .update(grades)
       .set(gradeData)
