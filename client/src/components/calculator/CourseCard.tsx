@@ -173,7 +173,6 @@ export function CourseCard({
                <div className="flex-1 md:flex-none">
                  <TargetGradeCalculator 
                    categories={course.categories} 
-                   gradeScale={gradeScale} 
                  />
                </div>
                <Button 

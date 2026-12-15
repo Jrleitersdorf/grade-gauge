@@ -7,13 +7,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
-import { GradeCategoryData, GradeThreshold } from "./types";
+import { GradeCategoryData } from "./types";
 import { calculateRequiredScore, calculateCourseCurrentGrade } from "@/lib/grade-math";
 import { cn } from "@/lib/utils";
 
 interface TargetGradeCalculatorProps {
   categories: GradeCategoryData[];
-  gradeScale: GradeThreshold[];
 }
 
 export function TargetGradeCalculator({ categories }: TargetGradeCalculatorProps) {

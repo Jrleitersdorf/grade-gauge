@@ -14,7 +14,7 @@ Student-focused grade tracking web app. Track academic performance across multip
 
 ## Tech stack
 
-- **Frontend**: React 19 + TypeScript, Vite, Wouter (routing), Tailwind + shadcn/ui, Radix, Framer Motion, @dnd-kit, React Query, React Hook Form + Zod
+- **Frontend**: React 19 + TypeScript, Vite, Wouter (routing), Tailwind + shadcn/ui, Radix, @dnd-kit, React Query, Zod
 - **Backend**: Express.js + TypeScript
 - **Database**: PostgreSQL via Drizzle ORM
 - **Shared**: Zod schemas in `shared/`

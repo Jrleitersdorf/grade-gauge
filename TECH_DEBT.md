@@ -18,7 +18,6 @@ Severity: **🔴 high** (blocks reliability/correctness) · **🟡 medium** (fix
 
 - 🟡 **`script/build.ts` allowlist is a hand-maintained list of server-side deps.** It silently filters out anything it doesn't recognize, which means adding a new runtime server dep without updating the allowlist will produce a broken build. Either generate from `package.json` by marking server-only deps, or inline the whole server into the bundle.
 - 🟡 **Shared Zod schemas live in `shared/` but client and server import them through separate paths.** Low risk today, but any schema drift is silent. Keep shared types *only* in `shared/` — don't redefine in `client` or `server`.
-- 🟢 **`recharts` is installed but not used.** Leftover from an earlier UI direction. Either delete or actually ship a grade-trend chart.
 - 🟢 **`/not-found` route** exists with no real entry point. Either remove or add a clear 404 for unknown paths.
 
 ## UX
