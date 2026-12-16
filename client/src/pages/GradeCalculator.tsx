@@ -12,6 +12,74 @@ import type { Course, FullCourseData } from "@shared/schema";
 
 const API_BASE = "/api";
 
+const transformCourseData = (detail: FullCourseData): CourseData => ({
+  id: detail.id,
+  name: detail.name,
+  gradeScale: detail.gradeScale || DEFAULT_GRADE_SCALE,
+  allowLetterGrades: detail.allowLetterGrades !== false,
+  categories: (detail.categories || [])
+    .sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0))
+    .map((cat) => ({
+      id: cat.id,
+      name: cat.name,
+      weight: cat.weight,
+      dropCount: cat.dropCount || 0,
+      useManualExclusion: cat.useManualExclusion || false,
+      grades: (cat.grades || [])
+        .sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0))
+        .map((g) => ({
+          id: g.id,
+          value: g.value,
+          max: g.max,
+          displayValue: g.displayValue || undefined,
+          excluded: g.excluded || false,
+        })),
+    })),
+});
+
+// Save only values of existing items (no creates)
+const saveExistingCourseValues = async (course: CourseData) => {
+  await fetch(`${API_BASE}/courses/${course.id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: course.name,
+      gradeScale: course.gradeScale,
+      allowLetterGrades: course.allowLetterGrades !== false,
+    }),
+  });
+
+  for (let i = 0; i < course.categories.length; i++) {
+    const cat = course.categories[i];
+    await fetch(`${API_BASE}/categories/${cat.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: cat.name,
+        weight: cat.weight,
+        dropCount: cat.dropCount || 0,
+        useManualExclusion: cat.useManualExclusion || false,
+        orderIndex: i,
+      }),
+    });
+
+    for (let j = 0; j < cat.grades.length; j++) {
+      const grade = cat.grades[j];
+      await fetch(`${API_BASE}/grades/${grade.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          value: grade.value, // Keep null as null for empty grades
+          max: grade.max,
+          displayValue: grade.displayValue || null,
+          excluded: grade.excluded || false,
+          orderIndex: j,
+        }),
+      });
+    }
+  }
+};
+
 export default function GradeCalculator() {
   const [courses, setCourses] = useState<CourseData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -20,60 +88,35 @@ export default function GradeCalculator() {
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pendingSaveRef = useRef<Map<string, CourseData>>(new Map());
 
+  // Load every course once on mount. isLoading starts true, so no need to set it here.
   useEffect(() => {
+    const loadCourses = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/courses`);
+        if (!res.ok) throw new Error("Failed to load courses");
+        const courseList: Course[] = await res.json();
+
+        const fullCourses = await Promise.all(
+          courseList.map(async (c: Course) => {
+            const detailRes = await fetch(`${API_BASE}/courses/${c.id}`);
+            if (!detailRes.ok) return null;
+            const detail: FullCourseData = await detailRes.json();
+            return transformCourseData(detail);
+          }),
+        );
+
+        setCourses(fullCourses.filter((c): c is CourseData => c !== null));
+        setError(null);
+      } catch (err) {
+        console.error("Load error:", err);
+        setError("Failed to load courses");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     loadCourses();
   }, []);
-
-  const loadCourses = async () => {
-    try {
-      setIsLoading(true);
-      const res = await fetch(`${API_BASE}/courses`);
-      if (!res.ok) throw new Error("Failed to load courses");
-      const courseList: Course[] = await res.json();
-
-      const fullCourses = await Promise.all(
-        courseList.map(async (c: Course) => {
-          const detailRes = await fetch(`${API_BASE}/courses/${c.id}`);
-          if (!detailRes.ok) return null;
-          const detail: FullCourseData = await detailRes.json();
-          return transformCourseData(detail);
-        }),
-      );
-
-      setCourses(fullCourses.filter((c): c is CourseData => c !== null));
-      setError(null);
-    } catch (err) {
-      console.error("Load error:", err);
-      setError("Failed to load courses");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const transformCourseData = (detail: FullCourseData): CourseData => ({
-    id: detail.id,
-    name: detail.name,
-    gradeScale: detail.gradeScale || DEFAULT_GRADE_SCALE,
-    allowLetterGrades: detail.allowLetterGrades !== false,
-    categories: (detail.categories || [])
-      .sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0))
-      .map((cat) => ({
-        id: cat.id,
-        name: cat.name,
-        weight: cat.weight,
-        dropCount: cat.dropCount || 0,
-        useManualExclusion: cat.useManualExclusion || false,
-        grades: (cat.grades || [])
-          .sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0))
-          .map((g) => ({
-            id: g.id,
-            value: g.value,
-            max: g.max,
-            displayValue: g.displayValue || undefined,
-            excluded: g.excluded || false,
-          })),
-      })),
-  });
 
   // Debounced save for value changes only
   const debouncedSave = useCallback((courseId: string, course: CourseData) => {
@@ -103,49 +146,6 @@ export default function GradeCalculator() {
       }
     }, 600);
   }, []);
-
-  // Save only values of existing items (no creates)
-  const saveExistingCourseValues = async (course: CourseData) => {
-    await fetch(`${API_BASE}/courses/${course.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: course.name,
-        gradeScale: course.gradeScale,
-        allowLetterGrades: course.allowLetterGrades !== false,
-      }),
-    });
-
-    for (let i = 0; i < course.categories.length; i++) {
-      const cat = course.categories[i];
-      await fetch(`${API_BASE}/categories/${cat.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: cat.name,
-          weight: cat.weight,
-          dropCount: cat.dropCount || 0,
-          useManualExclusion: cat.useManualExclusion || false,
-          orderIndex: i,
-        }),
-      });
-
-      for (let j = 0; j < cat.grades.length; j++) {
-        const grade = cat.grades[j];
-        await fetch(`${API_BASE}/grades/${grade.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            value: grade.value, // Keep null as null for empty grades
-            max: grade.max,
-            displayValue: grade.displayValue || null,
-            excluded: grade.excluded || false,
-            orderIndex: j,
-          }),
-        });
-      }
-    }
-  };
 
   // Immediate add course
   const addCourse = async () => {
