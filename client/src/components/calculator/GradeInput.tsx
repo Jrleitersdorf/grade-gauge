@@ -56,8 +56,8 @@ export function GradeInput({
   // derived from props: https://react.dev/learn/you-might-not-need-an-effect
   const [prevProps, setPrevProps] = useState({ value, max, displayValue });
   if (
-    prevProps.value !== value ||
-    prevProps.max !== max ||
+    !Object.is(prevProps.value, value) ||
+    !Object.is(prevProps.max, max) ||
     prevProps.displayValue !== displayValue
   ) {
     setPrevProps({ value, max, displayValue });
