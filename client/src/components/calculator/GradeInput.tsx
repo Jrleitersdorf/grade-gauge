@@ -19,6 +19,18 @@ interface GradeInputProps {
   className?: string;
 }
 
+// Use displayValue if it exists (for letter grades), otherwise show the number.
+function formatGrade(
+  value: number | null,
+  max: number,
+  displayValue?: string,
+): string {
+  if (displayValue) return displayValue;
+  if (value === null) return "";
+  if (max === 100) return value.toString();
+  return `${value}/${max}`;
+}
+
 export function GradeInput({
   value,
   max,
@@ -33,22 +45,24 @@ export function GradeInput({
   allowLetterGrades = true,
   className,
 }: GradeInputProps) {
-  const [inputValue, setInputValue] = useState("");
+  const [inputValue, setInputValue] = useState(() =>
+    formatGrade(value, max, displayValue),
+  );
   const [hasError, setHasError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    // Use displayValue if it exists (for letter grades), otherwise show numeric value
-    if (displayValue) {
-      setInputValue(displayValue);
-    } else if (value === null) {
-      setInputValue("");
-    } else if (max === 100) {
-      setInputValue(value.toString());
-    } else {
-      setInputValue(`${value}/${max}`);
-    }
-  }, [value, max, displayValue]);
+  // Reset the text box whenever the grade changes from outside. Done during
+  // render rather than in an effect, as the React docs recommend for state
+  // derived from props: https://react.dev/learn/you-might-not-need-an-effect
+  const [prevProps, setPrevProps] = useState({ value, max, displayValue });
+  if (
+    prevProps.value !== value ||
+    prevProps.max !== max ||
+    prevProps.displayValue !== displayValue
+  ) {
+    setPrevProps({ value, max, displayValue });
+    setInputValue(formatGrade(value, max, displayValue));
+  }
 
   useEffect(() => {
     if (autoFocus && inputRef.current) {
