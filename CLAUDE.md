@@ -74,7 +74,9 @@ npm run dev           Express + Vite middleware (dev)
 npm run dev:client    Vite only, port 5000
 npm run build         Build client (Vite) + server (esbuild → dist/index.cjs)
 npm run start         Node dist/index.cjs (prod)
-npm run check         tsc
+npm run check         format check, lint, tsc and tests (run before you push)
+npm run typecheck     tsc
+npm test              Vitest
 npm run db:push       Drizzle schema sync (needs DATABASE_URL)
 ```
 

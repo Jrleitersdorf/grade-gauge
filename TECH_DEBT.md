@@ -9,7 +9,6 @@ Severity: **🔴 high** (blocks reliability/correctness) · **🟡 medium** (fix
 
 ## Correctness & data
 
-- 🔴 **No automated test suite.** Grade math (weighted averages, drop-lowest, target calculation) is the whole product — it should have unit tests in `client/src/lib/grade-math.ts`. Manual testing via Replit preview got us here but doesn't scale. Add Vitest + a small suite covering the happy path and the historically buggy cases (decimals, letter grades, empty fields, drop-lowest with N ≥ grades.length).
 - 🔴 **Debounced auto-save can drop writes on rapid edits.** The 800ms debounce ([ADR 0004](docs/decisions/0004-debounced-auto-save.md)) + server-refresh-to-sync-IDs flow can race: a second edit arriving during the refresh can be overwritten by the stale server snapshot. Needs a monotonic version/stamp, optimistic merge, or a single-flight save queue.
 - 🟡 **Empty-string vs 0 grade handling.** Fixed once already — keep an eye on it. Empty grades should not affect the average; `0` should. Guard in `grade-math.ts` and in the input component.
 - 🟡 **No server-side validation errors surfaced to the UI.** If a PATCH fails (e.g. Zod rejects a payload), the UI silently keeps its local state and drifts. Need to bubble API errors into a toast + revert local state.
@@ -28,8 +27,6 @@ Severity: **🔴 high** (blocks reliability/correctness) · **🟡 medium** (fix
 
 ## DevX
 
-- 🟡 **No CI.** A GitHub Action that runs `npm run check` (tsc) and (once tests exist) `vitest` on every PR would catch regressions before merge.
-- 🟢 **No linter / formatter.** Adopt Prettier + a minimal ESLint config; lint in CI.
 - 🟢 **No `.env.example`.** Running the app requires `DATABASE_URL` (and optionally `PUBLIC_URL`); new contributors have to read source to find that out.
 
 ## Security / Ops
