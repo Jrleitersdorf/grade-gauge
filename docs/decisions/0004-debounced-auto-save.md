@@ -32,9 +32,9 @@ client-side ones).
 - Typing feels instant — UI state leads, persistence catches up.
 - **Trade-off:** the refresh-to-reconcile-IDs step introduces a race
   window. An edit that lands during the refresh can be overwritten by
-  the stale server snapshot. Logged in [TECH_DEBT.md](../../TECH_DEBT.md); the fix is a
+  the stale server snapshot. Logged in [the roadmap](../roadmap.md); the fix is a
   monotonic version/stamp per row and a merge-on-refresh, but it has
   not bitten users hard enough yet to justify the complexity.
 - Offline behaviour is undefined — edits accumulate in local state and
   will either flush when the network returns or be lost on reload. Out
-  of scope until we build PWA/offline (see `ROADMAP.md` → Later).
+  of scope until we build PWA/offline (see [the roadmap](../roadmap.md)).

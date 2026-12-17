@@ -33,5 +33,5 @@ interface to the target calculator.
 - Correct under curves: the student moves the slider to whatever they
   think the professor will set A at.
 - When we extend the target calculator beyond a single remaining final
-  (see `ROADMAP.md` → Next), the slider metaphor generalizes cleanly —
+  (see [the roadmap](../roadmap.md)), the slider metaphor generalizes cleanly —
   it's still "target final grade, given X remaining work."

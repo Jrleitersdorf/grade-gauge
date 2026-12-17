@@ -14,7 +14,7 @@ built for it yet).
 ## Decision
 
 Remove the feature and the `openai` dependency. Keep the idea parked
-in `ROADMAP.md` → Later as something to revisit if and when there's a
+in [the roadmap](../roadmap.md) as something to revisit if and when there's a
 clear UX for user-provided keys — or once local/on-device OCR is a
 real option.
 
