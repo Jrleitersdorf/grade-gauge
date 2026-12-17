@@ -9,6 +9,10 @@ versions may include breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- `ROADMAP.md` and `TECH_DEBT.md` merged into `docs/roadmap.md`, with the known bugs listed there.
+
 ## [0.1.0] — 2026-04-24
 
 First tracked release. Migrated off Replit onto plain Claude Code, cleaned
