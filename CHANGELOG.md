@@ -12,6 +12,7 @@ versions may include breaking changes.
 ### Changed
 
 - `ROADMAP.md` and `TECH_DEBT.md` merged into `docs/roadmap.md`, with the known bugs listed there.
+- The five ADRs in `docs/decisions/` merged into one table in `docs/decisions.md`.
 
 ## [0.1.0] — 2026-04-24
 
@@ -43,16 +44,16 @@ conventions (changelog, roadmap, tech-debt, ADRs).
 Shipped on Replit before this changelog started; kept here so nothing is lost.
 
 - Core grade tracker: courses → weighted categories → grades. Accepts `87`, `87%`, `45/50`, and letter grades.
-- Target-grade calculator as a **percentage slider** (not letter grade), because many classes curve (see [ADR 0002](docs/decisions/0002-target-grade-percentage-slider.md)).
+- Target-grade calculator as a **percentage slider** (not letter grade), because many classes curve (see [decisions](docs/decisions.md)).
 - Per-category drop-lowest: toggle between auto-drop-N and manual exclusion.
 - Visual indicators for dropped grades (amber + TrendingDown for auto, 50% opacity + line-through for manual).
 - Drag-and-drop category reordering via `@dnd-kit`, cubic-bezier(0.25, 0.8, 0.25, 1) @ 200ms.
 - Dark/light mode via CSS custom properties; mobile + tablet responsive layout.
-- Auto-save with 800ms debounce to Postgres; server refresh to reconcile IDs on new items ([ADR 0004](docs/decisions/0004-debounced-auto-save.md)).
+- Auto-save with 800ms debounce to Postgres; server refresh to reconcile IDs on new items ([decisions](docs/decisions.md)).
 - Grade value column stored as `real` (not `integer`) so decimals like `9.5/10` persist.
-- `displayValue` stored alongside numeric value so typed `A` stays visible as `A` while calculations use the threshold ([ADR 0003](docs/decisions/0003-display-value-alongside-numeric.md)).
+- `displayValue` stored alongside numeric value so typed `A` stays visible as `A` while calculations use the threshold ([decisions](docs/decisions.md)).
 - Per-course `allowLetterGrades` toggle; rejects letter input with red highlight when off.
-- Experimental AI screenshot-to-grade import was built then removed ([ADR 0005](docs/decisions/0005-remove-ai-screenshot-import.md)).
+- Experimental AI screenshot-to-grade import was built then removed ([decisions](docs/decisions.md)).
 
 [Unreleased]: https://github.com/Jrleitersdorf/grade-gauge/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Jrleitersdorf/grade-gauge/releases/tag/v0.1.0

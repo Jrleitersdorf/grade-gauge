@@ -6,7 +6,7 @@ Related docs:
 
 - [CHANGELOG.md](CHANGELOG.md) — versioned history (Keep a Changelog + SemVer).
 - [docs/roadmap.md](docs/roadmap.md) — where it is headed, ideas and known issues.
-- [docs/decisions/](docs/decisions/README.md) — lightweight ADRs (one decision per file).
+- [docs/decisions.md](docs/decisions.md) — why it is built the way it is.
 
 ---
 
