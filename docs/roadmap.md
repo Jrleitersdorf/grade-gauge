@@ -14,11 +14,11 @@ A small, dependable grade tracker for one student's term: per-course grades, a w
 
 ## Ideas, roughly in order
 
-- **What-if calculator anywhere in the term.** The target calculator assumes one remaining block of weight. I want to list the remaining assignments with their weights and see what I need on each. Keep the percentage slider (see [decision 0002](decisions/0002-target-grade-percentage-slider.md)).
+- **What-if calculator anywhere in the term.** The target calculator assumes one remaining block of weight. I want to list the remaining assignments with their weights and see what I need on each. Keep the percentage slider (see [decisions](decisions.md)).
 - **GPA and term summary.** Combine courses, weighted by credits.
 - **CSV export** per course and for the term summary. A plain download, nothing on the server.
 - **Keyboard-first entry.** Tab and Enter through new grade rows without the mouse. New rows already get focus; the rest is missing.
-- **Screenshot import, revisited.** It was built and then removed to drop the OpenAI key ([decision 0005](decisions/0005-remove-ai-screenshot-import.md)). Worth another look with a user-supplied key or local OCR.
+- **Screenshot import, revisited.** It was built and then removed to drop the OpenAI key ([decisions](decisions.md)). Worth another look with a user-supplied key or local OCR.
 - **Read-only share links** for a course (hashed id, no write access).
 - **Syllabus import.** Paste a grading breakdown, get the categories filled in.
 - **Offline support.** A service worker and local storage so it works on bad wifi in a lecture hall.
@@ -26,7 +26,7 @@ A small, dependable grade tracker for one student's term: per-course grades, a w
 - **Notes on a grade**, like "curved +5".
 - **Multiple scales in one course**, like separate lab and lecture grades that combine.
 
-Not doing: school-specific features (it works for any weighted scheme), a letter-grade target picker (curves make it unreliable, see [decision 0002](decisions/0002-target-grade-percentage-slider.md)), and converting typed letters to numbers in the UI ([decision 0003](decisions/0003-display-value-alongside-numeric.md)).
+Not doing: school-specific features (it works for any weighted scheme), a letter-grade target picker (curves make it unreliable, see [decisions](decisions.md)), and converting typed letters to numbers in the UI ([decisions](decisions.md)).
 
 ## Known issues
 
