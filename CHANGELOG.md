@@ -13,6 +13,7 @@ versions may include breaking changes.
 
 - `ROADMAP.md` and `TECH_DEBT.md` merged into `docs/roadmap.md`, with the known bugs listed there.
 - The five ADRs in `docs/decisions/` merged into one table in `docs/decisions.md`.
+- `CLAUDE.md` moved to `AGENTS.md` and checked against the code (auto-save waits 600ms, not 800ms); `CLAUDE.md` now just imports it.
 
 ## [0.1.0] — 2026-04-24
 
