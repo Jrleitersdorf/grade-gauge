@@ -18,6 +18,7 @@ versions may include breaking changes.
 ### Added
 
 - `README.md` with a screenshot and macOS setup steps.
+- A Grade Gauge favicon in place of the Replit logo left over from the template.
 
 ## [0.1.0] — 2026-04-24
 
