@@ -15,6 +15,10 @@ versions may include breaking changes.
 - The five ADRs in `docs/decisions/` merged into one table in `docs/decisions.md`.
 - `CLAUDE.md` moved to `AGENTS.md` and checked against the code (auto-save waits 600ms, not 800ms); `CLAUDE.md` now just imports it.
 
+### Added
+
+- `README.md` with a screenshot and macOS setup steps.
+
 ## [0.1.0] — 2026-04-24
 
 First tracked release. Migrated off Replit onto plain Claude Code, cleaned
