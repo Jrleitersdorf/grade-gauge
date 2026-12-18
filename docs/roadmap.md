@@ -47,7 +47,6 @@ Smaller things.
 
 - `script/build.ts` bundles a hand-kept allowlist of server packages and leaves the rest external. A new server dependency that isn't on the list still builds, but `dist/` then needs `node_modules` at runtime.
 - Category drag and drop has drifted out of step with its grades on delete or reorder before. Fixed a few times; it is still fragile.
-- `client/public/favicon.png` is still the Replit logo. It needs a real icon.
 - There is no `.env.example`. You have to read the code to learn about `DATABASE_URL`, `PORT` and `PUBLIC_URL`.
 - No auth and no rate limiting on `/api`. Fine for one user on their own machine; both are needed before it is ever hosted for anyone else.
 
