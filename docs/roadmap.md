@@ -33,7 +33,7 @@ Not doing: school-specific features (it works for any weighted scheme), a letter
 Grade maths. Each of these changes the numbers a user sees.
 
 - A category counts as graded as soon as it has a grade row, even an empty one. Click + on an empty category and it counts at 0% with its full weight.
-- A category whose drop count covers every grade also counts at 0% with its full weight.
+- A category whose drop count covers every grade also counts at 0% with its full weight. The row's highlighting keeps one grade, so the screen and the number disagree.
 - The target calculator treats the target as points out of 100, so it is off when the category weights don't add up to 100.
 
 Saving and the server.
@@ -42,6 +42,10 @@ Saving and the server.
 - The PATCH routes pass the request body to storage without Zod validation.
 - Route errors return a 500 without logging anything.
 - The Express error handler rethrows after it responds, so a bad JSON body prints a stack trace.
+- Deletes don't check the response status either. A refused delete still removes the row on screen, and it comes back on reload.
+- Two auto-saves can overlap when one takes longer than 600ms, and the older one can finish last.
+- Category weights and drop counts are integer columns, but the weight box takes decimals. A weight like `12.5` fails to save without a word and reverts on reload.
+- A PATCH with an empty body returns a 500 instead of a 400.
 
 Smaller things.
 

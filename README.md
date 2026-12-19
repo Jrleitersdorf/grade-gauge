@@ -10,6 +10,7 @@ You need Node 22 and Postgres. On macOS with Homebrew:
 
 ```bash
 brew install node@22 postgresql@17
+export PATH="$(brew --prefix node@22)/bin:$PATH"   # node@22 is keg-only
 brew services start postgresql@17
 createdb grade_gauge
 
